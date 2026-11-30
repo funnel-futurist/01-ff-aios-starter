@@ -623,6 +623,13 @@ Restores the previous release's managed files, removes what the newer one added,
 the result by readback. Your work is untouched in both directions - the test suite asserts the
 fingerprint of every non-managed file is identical after an upgrade *and* after a rollback.
 
+**If an upgrade changes an adopted company's plan.** Before editing the plan, record the previously verified company commit and the exact plan path from `adoption.plan` in `.aios/install.json`.
+Keep its Git blob ID (`git rev-parse '<company-commit>:<plan-path>'`) and the previous record’s `adoption.plan_sha256` with that release’s private recovery evidence. Verify the SHA-256 of the committed file bytes against the record before proceeding.
+
+A native rollback restores the previous install record and managed files. It leaves the company’s plan as it finds it.
+If the plan differs, the authorized company owner must recover the recorded blob at that path and commit just that plan restoration through the existing founder-review lane. Protect intervening company edits and stop if the previous blob or authority is missing.
+From the instance, run `python3 scripts/aios/aios.py verify --target . --repo <trusted-starter-clone>`. Recovery is complete when it confirms the previous release pin, all managed files and the committed plan with no differences. Check the other protected files against the pre-upgrade record. If the plan already matches, it needs no restoration.
+
 ## Roles, honestly
 
 Identity comes from your authenticated GitHub CLI. Your role comes from the people map in
