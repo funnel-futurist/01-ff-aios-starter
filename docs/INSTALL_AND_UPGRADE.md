@@ -186,15 +186,13 @@ A missing **required** credential fails the install loudly and writes nothing. A
 **optional** one installs and says so on every `start` and `verify`. Neither one leaves you
 with a workspace that looks fine and quietly does half its job.
 
-### Delegated install: 3.6.0 draft, not an approved client install path
+<a id="delegated-install-360-draft-not-an-approved-client-install-path"></a>
 
-The delegation code is merged source, but the 3.6.0 release is still **DRAFT**.
+### Delegated install with approved Starter 3.6.0
 
-Do not install
-that draft or borrow its installer into an approved 3.5.0 checkout.
+Verify the approved tag `starter-3.6.0` and its [release record](https://github.com/funnel-futurist/01-ff-aios-starter/blob/cb082f454eb02575faac82500d6fead215d18de9/releases/starter-3.6.0.json). The record pins the 196-file payload at `2683816b1fa23cdf57d4d85356b27781b5e91e86`. Follow the [exact-release checks](#getting-an-exact-release) before installation.
 
-A later release must pass
-the [exact-release checks](#getting-an-exact-release) and its applicable approval gates first.
+Use the verified 3.6.0 installer only with the requesting company’s current install grant and required credential references. Keep the 3.5.0 checkout on its own installer. Later releases require their own verified record and applicable approvals.
 
 Changing this packaged guide also needs a new reviewed payload pin and release checks; it does
 not change the frozen 3.6.0 manifest.
@@ -215,7 +213,7 @@ FF/helper account as the client founder to pass the role guard.
 The release's approval does
 not itself authorize a new client repository, account operation or installation.
 
-For a later approved release that includes delegation, the client's install-authorized founder
+For approved 3.6.0, the client's install-authorized founder
 or co-founder approves a grant in the trusted client org config's `install_delegations` list.
 
 Use a current, reviewed config revision and retain the client's approval evidence.
@@ -239,9 +237,7 @@ The syntax below is a **non-runnable placeholder**, not a grant or permission to
 target.
 
 Replace every capitalized placeholder only from the approved client handoff, after
-checking out and verifying that later approved release.
-
-Do not run it against draft 3.6.0.
+checking out the approved tag, verifying its pinned release record and confirming the client-specific grant above.
 
 ```text
 python3 scripts/aios/aios.py install \
