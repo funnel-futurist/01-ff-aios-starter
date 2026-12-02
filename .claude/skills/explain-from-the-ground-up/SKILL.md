@@ -3,7 +3,7 @@ name: explain-from-the-ground-up
 description: Explain an unfamiliar topic or decision through background context, plain definitions, concrete examples and one mapped metaphor, so the reader understands the question before judging an answer. Use when a learner or operator asks why something exists, needs the context behind the context, or wants a simpler explanation before deciding. NOT for making or approving the decision (a decision-testing skill such as grill_me does that, if your workspace has one) and NOT for carrying out a change.
 ---
 
-<!-- Provenance: adapted from the explain-from-the-ground-up skill, sha256 513476f46caf85a12a1c344e058bb0c94f89572a12f6e6206241c954620bef4c (46 lines). Changed from that source: the trigger is generic; the sections "How to start it", "Boundaries", "Definition of done" and "QC gate" are added; on 2026-11-12 two rules were added (the FF writing standard and check D-7), the Presentation rule changed from connected paragraphs to one sentence per line, and the whole text was rewritten to follow that standard. On 2026-11-21 (an upstream update) these were added: approve, decline or do-nothing consequences and "what continues" for decision requests, a repeat check in D-1, a D-5 counter-example, and a section on using this skill inside a review routine. In the Starter copy (synced 2026-11-21) that section is Starter-specific: it claims no check or monitoring is installed, and the FF-internal proposed gold standard is left out. The other rules keep their meaning. -->
+<!-- Provenance: adapted from the explain-from-the-ground-up skill, sha256 513476f46caf85a12a1c344e058bb0c94f89572a12f6e6206241c954620bef4c (46 lines). Changed from that source: the trigger is generic; the sections "How to start it", "Boundaries", "Definition of done" and "QC gate" are added; on 2026-11-12 two rules were added (the FF writing standard and check D-7), the Presentation rule changed from connected paragraphs to one sentence per line, and the whole text was rewritten to follow that standard. On 2026-11-21 (an upstream update) these were added: approve, decline or do-nothing consequences and "what continues" for decision requests, a repeat check in D-1, a D-5 counter-example, and a section on using this skill inside a review routine. In the Starter copy (synced 2026-11-21) that section is Starter-specific: it claims no check or monitoring is installed, and the FF-internal proposed gold standard is left out. On 2026-11-27 (an upstream update, file sha256 aa894a6b3de37d870cdeac2caa8c4b3b25622729795660d32cae1841eee1cc39) the Presentation section was clarified: a bold label for each topic, one short sentence per visible line that stays separate when rendered, a metaphor or example in its own block, every condition that changes the recommendation kept, and how to lay out batches of five to ten, eleven to nineteen, and twenty or more decisions. Two matching checks were added before the QC gate. The same update rewrote the example in the proposed gold standard, which stays out of the Starter copy. The other rules keep their meaning. -->
 
 # Explain from the ground up
 
@@ -97,11 +97,18 @@ It does not allow changing anything or approving on the reader's behalf.
 
 ## Presentation
 
-Write one short sentence per line, as the writing standard above says.
-Group related lines into short blocks under plain headings.
-Use lists only where they help.
-A small table or simple diagram can show how several parts relate.
-Match the depth to the reader's questions, not to a fixed template.
+Give each topic a bold, descriptive title or label.
+Write one short sentence per visible line.
+Use a paragraph break or an explicit Markdown line break so the sentences stay separate when rendered.
+Group one or two related sentences together, then leave a blank line.
+
+Give a metaphor or example its own block.
+Keep every condition that changes the recommendation, including exceptions and unknowns.
+
+For five to ten decisions, write out each question and its recommended answer under a bold topic label.
+Use the same readable blocks for an intermediate batch of eleven to nineteen.
+For twenty or more decisions, a table may carry the batch if each row explains the topic in plain words and gives the recommendation and relevant condition.
+For smaller batches, a table or diagram can support the explanation.
 
 When asked for something even simpler:
 - go further back in the chain of causes;
@@ -172,6 +179,9 @@ Example: "/explain-from-the-ground-up Why does anything need a second reviewer b
     One short sentence per line.
     "Repository (a project folder that remembers every change)" the first time "repository" appears.
   - **Counter-example:** A long paragraph that uses "PR", "branch" or "OAuth" without saying what they are.
+
+Check the rendered explanation for visible sentence breaks, bold topic labels, and standalone examples.
+Confirm that the reader can find the recommendation and its exceptions at the chosen decision volume.
 
 ## QC gate
 
