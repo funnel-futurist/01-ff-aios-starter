@@ -30,7 +30,9 @@ permissions:
   contents: read
 
 jobs:
+  # Review events refresh boundary without replacing the required ordinary check results.
   tests:
+    name: ${{ github.event_name == 'pull_request_review' && 'tests (review event)' || 'tests' }}
     # The template repository only. Anywhere else this is someone else's test suite.
     # Matched by the repository's stable ID, so a rename can't silently skip the suite.
     if: github.repository_id == '1259992353' && github.event_name != 'pull_request_review'
@@ -68,6 +70,7 @@ jobs:
           python3 scripts/aios/aios.py protected scan --fingerprints "$RUNNER_TEMP/protected-fingerprints.json"
 
   governance:
+    name: ${{ github.event_name == 'pull_request_review' && 'governance (review event)' || 'governance' }}
     if: github.event_name != 'pull_request_review'
     runs-on: ubuntu-latest
     timeout-minutes: 5
