@@ -186,15 +186,13 @@ A missing **required** credential fails the install loudly and writes nothing. A
 **optional** one installs and says so on every `start` and `verify`. Neither one leaves you
 with a workspace that looks fine and quietly does half its job.
 
-### Delegated install: 3.6.0 draft, not an approved client install path
+<a id="delegated-install-360-draft-not-an-approved-client-install-path"></a>
 
-The delegation code is merged source, but the 3.6.0 release is still **DRAFT**.
+### Delegated install with approved Starter 3.6.0
 
-Do not install
-that draft or borrow its installer into an approved 3.5.0 checkout.
+Verify the approved tag `starter-3.6.0` and its [release record](https://github.com/funnel-futurist/01-ff-aios-starter/blob/cb082f454eb02575faac82500d6fead215d18de9/releases/starter-3.6.0.json). The record pins the 196-file payload at `2683816b1fa23cdf57d4d85356b27781b5e91e86`. Follow the [exact-release checks](#getting-an-exact-release) before installation.
 
-A later release must pass
-the [exact-release checks](#getting-an-exact-release) and its applicable approval gates first.
+Use the verified 3.6.0 installer only with the requesting company’s current install grant and required credential references. Keep the 3.5.0 checkout on its own installer. Later releases require their own verified record and applicable approvals.
 
 Changing this packaged guide also needs a new reviewed payload pin and release checks; it does
 not change the frozen 3.6.0 manifest.
@@ -215,7 +213,7 @@ FF/helper account as the client founder to pass the role guard.
 The release's approval does
 not itself authorize a new client repository, account operation or installation.
 
-For a later approved release that includes delegation, the client's install-authorized founder
+For approved 3.6.0, the client's install-authorized founder
 or co-founder approves a grant in the trusted client org config's `install_delegations` list.
 
 Use a current, reviewed config revision and retain the client's approval evidence.
@@ -239,9 +237,7 @@ The syntax below is a **non-runnable placeholder**, not a grant or permission to
 target.
 
 Replace every capitalized placeholder only from the approved client handoff, after
-checking out and verifying that later approved release.
-
-Do not run it against draft 3.6.0.
+checking out the approved tag, verifying its pinned release record and confirming the client-specific grant above.
 
 ```text
 python3 scripts/aios/aios.py install \
@@ -627,6 +623,13 @@ Restores the previous release's managed files, removes what the newer one added,
 the result by readback. Your work is untouched in both directions - the test suite asserts the
 fingerprint of every non-managed file is identical after an upgrade *and* after a rollback.
 
+**If an upgrade changes an adopted company's plan.** Before editing the plan, record the previously verified company commit and the exact plan path from `adoption.plan` in `.aios/install.json`.
+Keep its Git blob ID (`git rev-parse '<company-commit>:<plan-path>'`) and the previous record’s `adoption.plan_sha256` with that release’s private recovery evidence. Verify the SHA-256 of the committed file bytes against the record before proceeding.
+
+A native rollback restores the previous install record and managed files. It leaves the company’s plan as it finds it.
+If the plan differs, the authorized company owner must recover the recorded blob at that path and commit just that plan restoration through the existing founder-review lane. Protect intervening company edits and stop if the previous blob or authority is missing.
+From the instance, run `python3 scripts/aios/aios.py verify --target . --repo <trusted-starter-clone>`. Recovery is complete when it confirms the previous release pin, all managed files and the committed plan with no differences. Check the other protected files against the pre-upgrade record. If the plan already matches, it needs no restoration.
+
 ## Roles, honestly
 
 Identity comes from your authenticated GitHub CLI. Your role comes from the people map in
@@ -761,3 +764,11 @@ off, set `AIOS_NO_RELEASE_NOTICE=1` in your environment.
 
 `0` ok · `2` package (unapproved, unpinned, drifted) · `3` role · `4` credential ·
 `5` state (dirty or partial) · `6` verification failed · `7` sanitization · `8` governance.
+
+## Output routing in the next approved release
+
+`docs/output-routing.md` is managed and refreshed by the existing release mechanism. The package spec adds `@docs/output-routing.md` once to the client-owned `CLAUDE.md`, following the existing seed-line and rollback contract. Codex's managed `AGENTS.md` already instructs the worker to read that file and its imports; Claude uses its native import path. An instruction path is not proof either host ran.
+
+`00_AIOS/routing.md` and production output READMEs remain seeds. A new install gets their release bytes; an upgrade preserves existing client edits and adds only missing, never-before-seeded paths. Deleted client seeds are not resurrected. The imported managed guide links the two new output instructions without changing existing company indexes. If an existing category index lacks those links, report that exact company-owned route gap for its normal review; do not overwrite it. A deleted seed is not recreated.
+
+No existing approved release record or tag is changed. Build and review a new pinned draft with the existing release tool, obtain its normal approval, then use the existing guarded upgrade. A local fixture test is not an approved client upgrade or shared-method entitlement.
