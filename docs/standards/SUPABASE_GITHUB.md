@@ -64,4 +64,4 @@ It catches an ordering mistake before the preview database does.
 
 - Command OS (06-ff-command-os): connected 2026-11-13. The setup steps are in `docs/install/SUPABASE_GITHUB.md`.
 - The Portal's Command OS training adds a lesson from this file (Portal lane).
-- Supabase basics for this Starter: `00-standards/04_supabase.md`.
+- Supabase design rules: open the Supabase task index (`00_system/standards/supabase/README.md`) at the Evergreen revision your company selected in `00_AIOS/evergreen.json`. If that reference is still unbound, record the dependency in the job and hold the design step.
