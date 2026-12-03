@@ -6,4 +6,6 @@ For a multi-output request, present the linked output sequence and what each ste
 
 Read applicable approved company defaults once. Ask once for missing job inputs and save reusable answers only through the company's authorized context process. Keep this run's inputs and finished output in its private job. Read only selected methods and required dependencies. Resolve shared methods through `00_AIOS/evergreen.json` at its configured entitled exact revision; an unconfigured reference is a hold, not permission to copy a source or advance a pin.
 
+When preparing a README, output guide or technical procedure, use `00_system/standards/readme-and-output-presentation.md` from the company's authorized exact Evergreen revision. If the standard or read access is unavailable at that revision, record the dependency for that step and use the existing approved local routes for independent work.
+
 Grade the actual artifact against its output README and verify its intended destination. State source, fictional rehearsal, installation, real use and receiver acceptance separately. Keep old IDs while callers migrate. Missing rights, access, consent, provider approval or budget stops the affected action. This instruction grants none of them.
