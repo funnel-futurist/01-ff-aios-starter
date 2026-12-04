@@ -165,7 +165,6 @@
     "release/package_spec.json",
     "releases/*.json",
     ".aios/operator_core/**",
-    ".aios/core_bridge/**",
     "00_AIOS/**",
     "01_Creation/**",
     "02_Team_Ops/**",
