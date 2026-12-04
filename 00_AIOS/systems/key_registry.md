@@ -12,7 +12,6 @@ Every key you hold, one row each, so you always know exactly what tech you have.
 |---|---|---|---|---|
 | ANTHROPIC_API_KEY | Claude API | Only for API billing or the CI reviewer; a Claude subscription needs no key | | not set up |
 | OPENAI_API_KEY | OpenAI API | Only for embeddings or Whisper transcription | | not set up |
-| FF_CORE_KEY | FF Intelligence | Only for an FF Intelligence capability your organization is entitled to use | | not set up |
 | GOOGLE_CLIENT_ID | Google Workspace API | Only if you connect Google Workspace through its API | | not set up |
 | GOOGLE_CLIENT_SECRET | Google Workspace API | Only if you connect Google Workspace through its API | | not set up |
 | GOOGLE_REFRESH_TOKEN | Google Workspace API | Only if you connect Google Workspace through its API | | not set up |

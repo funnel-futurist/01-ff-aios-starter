@@ -275,36 +275,11 @@ stop and hand the observed state to that owner.
 Do not delete a partial target, widen the
 grant or impersonate the founder to recover it.
 
-### Optional FF Intelligence capability
+### Core Bridge thin client (removed)
 
-> **Deprecated (decision 0002, 2026-11-11).** FF runs no hosted Core, so there is no endpoint for this client to call. `core_call.py` and the optional `FF_CORE_KEY` stay in the release unchanged, with no code removed. Don't set them up for new workspaces. No methods are copied into your repository: FF's methods will live once, in the FF Evergreen Intelligence repository (not yet created); your assistant reads the current method read-only through your existing GitHub integration and records the method's commit SHA in each output (03a #81 6795553235). Executable or breaking automation may be pinned in your repository and upgraded by reviewed PR ([decision 0002](decisions/0002-hosted-core-thin-client-deprecated.md)).
-
-An entitled workspace can use the managed thin client at `.aios/core_bridge/core_call.py`.
-The private method stays on FF's side. Copy its example configuration to the ignored,
-client-owned `instance.json`, store the issued key as `FF_CORE_KEY`, and run the capability
-named by FF. The client keeps the returned reports even if future access is withdrawn.
-
-The Starter does not imply entitlement or a live endpoint. A missing optional key remains an
-explicit not-configured state, and the caller refuses insecure remote endpoints, oversized
-responses and output paths that escape the instance.
-
-#### Core Bridge client 0.1.5 to 0.3
-
-The managed client is now version 0.3 (contract 0.3). It still runs `repository-health`
-exactly as 0.1.5 did, and it adds 0.3 capability ids (`domain.name@major`):
-
-- **Saving:** it keeps an output and its receipt only when every hash in the receipt agrees,
-  and it never overwrites a file.
-- **Your existing `instance.json` works unchanged.** The new `outputs_dir` and `receipts_dir`
-  are optional and default to `outputs` and `receipts`. `default_repo` is now needed only for
-  `repository-health` without `--repo`.
-- **Saved reports stay where they are.** The new folders are ignored by git, like `reports/`,
-  and an upgrade never touches them.
-- **One stricter rule:** a key-shaped value anywhere in `instance.json` is refused. Keep the
-  key in the secret store and only its variable name in the file.
-
-A key used for another organization is refused by the service (`ORG_MISMATCH`, exit 2), and
-nothing is saved. Details are in `.aios/core_bridge/README.md`.
+Core Bridge was deleted (03a #241, 2026-12-04). Starter source after `starter-3.7.0` no longer contains `.aios/core_bridge/` or the optional `FF_CORE_KEY`. The next approved release carries that removal. There is no endpoint to call.
+FF's methods are read live from FF Evergreen Intelligence through your existing GitHub integration, as [decision 0002](decisions/0002-hosted-core-thin-client-deprecated.md) describes.
+If your workspace has a client-owned `.aios/core_bridge/instance.json` or saved reports, the installer leaves them alone. You can delete them yourself.
 
 ## Already have a workspace from "Use this template"?
 
