@@ -40,7 +40,7 @@ For new work, resolve the current method to an exact commit, read it and record 
 
 Entitlement and GitHub Read access are separate records. Read access applies to the repository, including its readable folders and history; branches do not create private customer tiers. The client's agreement governs access and continuity. This Starter grants no entitlement.
 
-**Hosted Core is deprecated.** There is no required FF service, endpoint or `FF_CORE_KEY` in the new-workspace path. The old thin client remains unchanged for compatibility under [decision 0002](docs/decisions/0002-hosted-core-thin-client-deprecated.md). Do not configure it for a new workspace.
+**Core Bridge is removed.** FF runs no Core service, and Starter source no longer contains the Core thin client or `FF_CORE_KEY` (03a #241, 2026-12-04; this supersedes the compatibility note in [decision 0002](docs/decisions/0002-hosted-core-thin-client-deprecated.md)).
 
 If Evergreen is unavailable, continue work that can be completed from authorized company context. State which method read is unavailable. Do not claim to have used the latest method, silently invent it or treat a cached revision as current.
 
