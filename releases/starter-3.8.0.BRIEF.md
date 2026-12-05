@@ -46,6 +46,7 @@ The client-owned `.aios/core_bridge/instance.json` stays in `client_owned`. The 
   - Seeds the client already has, including `README.md` and `key_registry.md`, keep the client's text. They may still mention Core, and the client may edit them.
   - A client's real `.env` is never touched. An unused `FF_CORE_KEY` line there can be deleted by the client.
 - **Hand-edited managed file:** if a managed file, including `core_call.py`, was edited by hand, the upgrade refuses (exit 6) and changes nothing.
+- **Hand-deleted Bridge file:** if a client already deleted one of the 4 managed `.aios/core_bridge/` files by hand, the upgrade also treats it as drift and refuses (exit 6), changing nothing. Revert the deletion, the guide's "revert it" route, then upgrade; the upgrade removes the file itself.
 - **Rollback to 3.7.0:** restores the 4 managed files and the earlier `.env.example` and guide, and leaves `instance.json` alone.
 
 For a client on 3.7.0, after approval and tagging only, follow `docs/INSTALL_AND_UPGRADE.md` from the Starter clone:
@@ -84,8 +85,12 @@ Installer and release code is unchanged from 3.7.0, so its accepted proof is reu
 
 ## Remaining gates, in order
 
-1. **Independent nonauthor review** of this exact candidate, routed by Root.
-2. **Protected-text scan:** the maintainer runs `release/PROTECTED_TEXT_SCAN.md`'s scan with FF's private list against payload `89ef79d6` before approval, and records the findings, how each was classified and the list's sha256 here. It is not run in this candidate. Relative to 3.7.0, the only added text is #100's own removal notes in `README.md` and `docs/INSTALL_AND_UPGRADE.md`.
+1. **Independent nonauthor review** of this exact candidate, routed by Root. Release-source review [6201046875](https://github.com/funnel-futurist/01-ff-aios-starter/pull/101#pullrequestreview-6201046875) approved `b5aeba561c93a1196a5e22a6a44d2fb7823143df`. It approves no record field and chooses no version. This BRIEF-only update needs the same reviewer's bounded recheck at its new head.
+2. **Protected-text scan: run on 2026-12-05, 0 unresolved.** The maintainer's existing scanner ran offline with FF's private list (sha256 `33eba38ac5ebc94cee40235fa61c2af498edc666928e8cbc41524ff73f6b08ef`) and the protected-layer declaration (sha256 `d3aef948540e7a7d3a4eab36f0c5d090c829f593f513033332bf611c05bf7a18`, 11 selectors, Creative Engine excluded). It scanned the full source tree of `b5aeba56` (tree `ac55242682e3a0c439975ee879d22a3f7e6e4ec5`): payload `89ef79d6` plus this record and BRIEF.
+   - Coverage: 15,408 protected blobs, 5 streamed over the size limit, 0 unscanned, 0 PDF failures. No baseline was subtracted, and no list, allow-list or suppression was changed.
+   - Reverse pass: 460 pairs, 140 at or over the 3-window rule (report sha256 `3310eb77b7f84942b29af9f1be41c1007b7cec00e3a696a77a1b7ddd8b669eea`). Supplement pass: 46 rows, 0 pairs (report sha256 `a0b7caddd11406fed6a3d4d399d3897c22f4364c0575bf0c49ea5afa31aca786`).
+   - Classification against the 142 classified 3.7.0 findings: 137 carry their exact 3.7.0 classification unchanged. 3 (`.env.example`, `releases/starter-3.7.0.json` and `releases/starter-3.8.0.json`) share only windows already in the approved 3.7.0 source, 0 new. 0 are unresolved. Five 3.7.0 pairs are gone with the deleted Core Bridge tests and the old `.env.example`.
+   - Raw reports and classifications stay private with the maintainer (private receipt sha256 `19396d5478ac6a91856978b373b23b6d0110753aa7f9879fe82751c3901fd735`). The scan matches exact 12-word windows only, so it does not prove the absence of paraphrased protected text or ideas.
 3. **Founder approval:** Phoenix approves this exact payload and record. The approval carrier sets `status: approved` and `approval.approved_by`, `approval.approved_at` and `approval.basis`, and changes nothing else in this record.
 4. **Merge the carrier:** after review, merge the carrier to `main` and call that commit `<carrier>`. Then check two things:
    - `git diff --name-only 89ef79d6146be16017b5fd7a47803b41324d29d1 <carrier>` lists only `releases/starter-3.8.0.json` and `releases/starter-3.8.0.BRIEF.md`.
