@@ -1,7 +1,8 @@
 {
   "approval": {
-    "approved_at": null,
-    "approved_by": null
+    "approved_at": "2026-12-05T17:17:15Z",
+    "approved_by": "phoenix-ship-it",
+    "basis": "Phoenix approved the exact Starter 3.8.0 release pinned to 89ef79d6146be16017b5fd7a47803b41324d29d1, release record blob 25275c5f02cf870551fb2b212ff45642dd5f33d8, in the native comment at https://github.com/funnel-futurist/01-ff-aios-starter/pull/101#issuecomment-7442014175, preserving client-owned files, existing security protections and upgrade verification requirements, and authorizing no live client upgrades."
   },
   "compatibility": {
     "breaking": [
@@ -1380,6 +1381,6 @@
     "workspace_health",
     "wrap-up"
   ],
-  "status": "draft",
+  "status": "approved",
   "version": "3.8.0"
 }
