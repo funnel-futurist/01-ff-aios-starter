@@ -1,10 +1,11 @@
-# Starter 3.9.0: AGENTS.md becomes the one entry (draft candidate)
+# Starter 3.9.0: AGENTS.md becomes the one entry (approved)
 
-This is a **draft** release record (`status: draft`).
-- Nobody has approved it. It is unsigned and has no tag.
-- Nothing here publishes, installs or changes the published `starter-3.8.0` record.
+This is an **approved** release record (`status: approved`).
+- Phoenix approved this exact payload and record in founder direction D10, at 2026-12-08T12:07:57Z: "I authorize you to approve Starter 3.9.0 at fbfd71dc and merge #104 + #105".
+- The approval authorizes no live client upgrades.
 - The payload is pinned to `fbfd71dcced99e00ab9e522033ad518c6e297d8a`, which is Starter main after #102.
-- The remaining protected step is Phoenix's exact approval of this payload and this record.
+- The record is not tagged yet. The tag goes on the commit that records the approval, after it merges, following the maintainer steps.
+- Nothing here changes the published `starter-3.8.0` record.
 
 ## What the package holds
 
@@ -39,7 +40,7 @@ These cases are documented and tested in #102.
 ## Approval route
 
 This repository's maintainer steps are in `docs/INSTALL_AND_UPGRADE.md`, under "For maintainers: approving a release":
-1. Phoenix approves this exact commit in his own words.
+1. Phoenix approves this exact commit in his own words (done: D10).
 2. That approval is recorded in `releases/starter-3.9.0.json` (`status: approved`, `approval.*`) and merged.
 3. The recording commit is tagged and checked with `release check-tag`.
 

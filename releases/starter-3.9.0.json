@@ -1,8 +1,8 @@
 {
   "approval": {
-    "approved_at": "2026-12-08T12:08:08Z",
+    "approved_at": "2026-12-08T12:07:57Z",
     "approved_by": "phoenix-ship-it",
-    "basis": "Phoenix approved the exact Starter 3.9.0 release pinned to fbfd71dcced99e00ab9e522033ad518c6e297d8a, release record blob a5a618db53ae29ce54b0cc733e7deb1498a702be, in founder direction D10 (2026-12-08, recorded verbatim in Root session 4410178d's private directions capture; approved_at is that capture's write time, 2026-12-08T04:08:08-08:00, because D10 itself carries the date only): \"I authorize you to approve Starter 3.9.0 at fbfd71dc and merge #104 + #105\". It authorizes no live client upgrades."
+    "basis": "Phoenix approved the exact Starter 3.9.0 release pinned to fbfd71dcced99e00ab9e522033ad518c6e297d8a, release record blob a5a618db53ae29ce54b0cc733e7deb1498a702be, in founder direction D10 (2026-12-08T12:07:57Z, recorded verbatim in Root session 4410178d's private directions capture): \"I authorize you to approve Starter 3.9.0 at fbfd71dc and merge #104 + #105\". It authorizes no live client upgrades."
   },
   "compatibility": {
     "breaking": [
