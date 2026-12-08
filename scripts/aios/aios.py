@@ -120,7 +120,7 @@ def cmd_release_verify(args):
 
 def cmd_release_check_tag(args):
     repo = os.path.abspath(args.repo)
-    problems = release_mod.check_tag(repo, args.tag, args.release_id)
+    problems = release_mod.check_tag(repo, args.tag, args.release_id, strict=args.strict)
     _say("tag:      %s" % args.tag)
     _say("release:  %s" % args.release_id)
     if problems:
@@ -129,6 +129,22 @@ def cmd_release_check_tag(args):
             _say("  - %s" % p)
         return util.EXIT_PACKAGE
     _say("verdict:  the tag carries the approval and installs the pinned files byte for byte")
+    return EXIT_OK
+
+
+def cmd_release_tag_target(args):
+    repo = os.path.abspath(args.repo)
+    commit, problems = release_mod.tag_target(repo, args.release_id, args.record_rev)
+    if not problems:
+        problems = release_mod.check_tag(repo, commit, args.release_id, strict=True)
+    _say("release:  %s" % args.release_id)
+    if problems:
+        _say("verdict:  no tag target; nothing was written")
+        for p in problems:
+            _say("  - %s" % p)
+        return util.EXIT_PACKAGE
+    _say("target:   %s" % commit)
+    _say("verdict:  the pinned commit plus its release record only; tag this commit")
     return EXIT_OK
 
 
@@ -891,7 +907,17 @@ def build_parser():
     rt.add_argument("--release-id", dest="release_id", required=True,
                     help="e.g. starter-2.7.0 (the record releases/<id>.json is read at the tag)")
     rt.add_argument("--repo", default=_repo_root())
+    rt.add_argument("--strict", action="store_true",
+                    help="also refuse any path, packaged or not, that differs from the pinned commit "
+                         "other than this release's record files (required for new tags)")
     rt.set_defaults(func=cmd_release_check_tag)
+    rtt = relsub.add_parser("tag-target", help="compute and verify the commit a release tag must point "
+                                               "at: the pinned commit plus only its release record")
+    rtt.add_argument("--release-id", dest="release_id", required=True)
+    rtt.add_argument("--record-rev", dest="record_rev", default="HEAD",
+                     help="where the approved record is merged (default HEAD, normally main)")
+    rtt.add_argument("--repo", default=_repo_root())
+    rtt.set_defaults(func=cmd_release_tag_target)
     rn = relsub.add_parser("notice", help="one line if a newer approved release exists (read-only, "
                                           "at most one check a day, silent offline)")
     rn.add_argument("--target", default=".")

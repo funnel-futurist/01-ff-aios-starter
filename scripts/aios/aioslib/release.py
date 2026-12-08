@@ -360,7 +360,7 @@ def check_intact(man, repo):
     return problems
 
 
-def check_tag(repo, tag, release_id):
+def check_tag(repo, tag, release_id, strict=False):
     """Every reason `git clone --branch <tag>` would not give a learner this approved release.
 
     The release record lives under `releases/`, which the package excludes, so the commit that
@@ -399,7 +399,81 @@ def check_tag(repo, tag, release_id):
                 problems.append("the package at the tag differs from the pin at %s" % path)
     elif pin:
         problems.append("pinned commit %s is not present in %s" % (pin[:12], repo))
+    if strict and pin and util.rev_exists(repo, pin):
+        problems += ["strict: %s" % p for p in tree_drift(repo, pin, tagged, release_id)]
     return problems
+
+
+def _record_paths(release_id):
+    """The only paths a tag commit may add to the pinned tree: this release's own record files."""
+    return ("releases/%s.json" % release_id, "releases/%s.BRIEF.md" % release_id)
+
+
+def tree_drift(repo, pin, commit, release_id):
+    """Every path where `commit` is not the pinned tree plus this release's record files.
+
+    Plain check-tag compares only the package files. A tag made for a new release must be stricter:
+    the whole checkout is the approved commit, so a later change merged before the record (the
+    3.9.0 sequence) can never ride along, even in files the package does not ship."""
+    allowed = set(_record_paths(release_id))
+    changed = util.git(repo, ["diff", "--name-only", "--no-renames", pin, commit], check=False)
+    return ["%s differs from the pinned commit %s" % (path, pin[:12])
+            for path in sorted(filter(None, changed.splitlines())) if path not in allowed]
+
+
+def tag_target(repo, release_id, record_rev="HEAD"):
+    """Compute the commit a release tag must point at: the pinned commit plus only this release's
+    record files, read from `record_rev` (usually main after the approval merged).
+
+    The result does not depend on what merged after the pin, so the merge order of the approval
+    record and later work no longer matters. Its dates come from the approval, so the same record
+    always yields the same commit. Returns (commit, problems); no ref or tag is written."""
+    import json
+    record_rev = util.git(repo, ["rev-parse", "--verify", "--quiet", record_rev + "^{commit}"], check=False)
+    if not record_rev:
+        return None, ["the record revision does not exist in %s" % repo]
+    paths = _record_paths(release_id)
+    raw = util.git(repo, ["show", "%s:%s" % (record_rev, paths[0])], check=False)
+    if not raw:
+        return None, ["%s has no %s" % (record_rev[:12], paths[0])]
+    try:
+        man = json.loads(raw)
+    except ValueError:
+        return None, ["%s is not valid JSON" % paths[0]]
+    problems = check_approved(man) + check_pinned(man)
+    if problems:
+        return None, problems
+    pin = (man.get("created_from") or {}).get("git_rev", "")
+    if not util.rev_exists(repo, pin):
+        return None, ["pinned commit %s is not present in %s" % (pin[:12], repo)]
+    if util.git(repo, ["merge-base", pin, record_rev], check=False) != pin:
+        return None, ["the pinned commit %s is not an ancestor of %s" % (pin[:12], record_rev[:12])]
+    import os, subprocess, tempfile
+    with tempfile.TemporaryDirectory(prefix="aios-tag-target-") as tmp:
+        env = dict(os.environ, GIT_INDEX_FILE=os.path.join(tmp, "index"))
+        when = (man.get("approval") or {}).get("approved_at")
+        env.update(GIT_AUTHOR_NAME="aios release", GIT_AUTHOR_EMAIL="release@aios.invalid",
+                   GIT_COMMITTER_NAME="aios release", GIT_COMMITTER_EMAIL="release@aios.invalid",
+                   GIT_AUTHOR_DATE=when, GIT_COMMITTER_DATE=when)
+
+        def git(args, data=None):
+            proc = subprocess.run(["git", "-C", repo] + args, input=data, env=env,
+                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            if proc.returncode:
+                raise util.Refusal(util.EXIT_ERROR, "git %s failed" % " ".join(args),
+                                   [proc.stderr.decode("utf-8", "replace").strip()])
+            return proc.stdout.decode().strip()
+        git(["read-tree", pin])
+        for path in paths:
+            entry = git(["ls-tree", record_rev, "--", path])
+            if entry:
+                mode, _, blob = entry.split("\t")[0].split()
+                git(["update-index", "--add", "--cacheinfo", "%s,%s,%s" % (mode, blob, path)])
+        tree = git(["write-tree"])
+        commit = git(["commit-tree", tree, "-p", pin, "-m",
+                      "Approved %s: pinned commit %s plus its release record from %s"
+                      % (release_id, pin[:12], record_rev[:12])])
+    return commit, []
 
 
 def consumable(man, repo, aios_release_lookup=None):
