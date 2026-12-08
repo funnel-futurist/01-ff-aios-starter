@@ -436,10 +436,12 @@ def evergreen_skills(repo):
         pin = entry.get("read_ref") or data.get("read_ref")
         if not isinstance(pin, str) or not _PIN.match(pin):
             raise Refusal(EXIT_PACKAGE, "%s: skill %s needs a full 40-character commit pin, not %r" % (EVERGREEN_PATH, name, pin))
-        binding = _safe_rel(entry.get("binding"), "skill %s binding" % name)
-        full = os.path.join(repo, binding)
-        if not os.path.isfile(full) or os.path.islink(full):
-            raise Refusal(EXIT_PACKAGE, "%s: skill %s binding is missing in this workspace: %s" % (EVERGREEN_PATH, name, binding))
+        binding = entry.get("binding")
+        if binding is not None:
+            binding = _safe_rel(binding, "skill %s binding" % name)
+            full = os.path.join(repo, binding)
+            if not os.path.isfile(full) or os.path.islink(full):
+                raise Refusal(EXIT_PACKAGE, "%s: skill %s binding is missing in this workspace: %s" % (EVERGREEN_PATH, name, binding))
         out.append({"name": name, "description": desc.strip(), "repository": repository,
                     "path": source, "pin": pin, "binding": binding})
     return out
@@ -449,10 +451,11 @@ def render_evergreen_stubs(repo):
     rendered = {}
     for s in evergreen_skills(repo):
         text = ("---\nname: %s\ndescription: %s\n---\n\n%s\n\n"
-                "Load `%s` from `%s` at `%s` and follow it for this request. "
-                "Company bindings (inputs, output destination): `%s`.\n") % (
+                "Load `%s` from `%s` at `%s` and follow it for this request. %s\n") % (
             s["name"], json.dumps(s["description"], ensure_ascii=False), EVERGREEN_STUB_MARK,
-            s["path"], s["repository"], s["pin"], s["binding"])
+            s["path"], s["repository"], s["pin"],
+            ("Company bindings (inputs, output destination): `%s`." % s["binding"]) if s["binding"]
+            else "Inputs and output destination follow the company's `00_AIOS/routing.md`.")
         for base in _STUB_DIRS:
             rendered["%s/%s/SKILL.md" % (base, s["name"])] = text
     return rendered

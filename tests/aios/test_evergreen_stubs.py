@@ -44,6 +44,16 @@ class Stubs(unittest.TestCase):
         self.assertEqual(adapters.evergreen_stub_problems(self.tmp), [])
         self.assertEqual(adapters.write_evergreen_stubs(self.tmp), ([], []))
 
+    def test_a_skill_without_company_specifics_needs_no_binding_file(self):
+        for sel in (dict(SEL, skills=[{k: v for k, v in SEL["skills"][0].items() if k != "binding"}]),
+                    dict(SEL, skills=[dict(SEL["skills"][0], binding=None)])):
+            self.put(sel)
+            adapters.write_evergreen_stubs(self.tmp)
+            text = self.read(".claude/skills/utm_builder/SKILL.md")
+            self.assertIn("00_AIOS/routing.md", text)
+            self.assertNotIn("00_AIOS/bindings/", text)
+            self.assertEqual(adapters.evergreen_stub_problems(self.tmp), [])
+
     def test_drift_and_deselection_are_reported_then_repaired(self):
         adapters.write_evergreen_stubs(self.tmp)
         with open(os.path.join(self.tmp, ".claude/skills/utm_builder/SKILL.md"), "a") as fh:
