@@ -115,6 +115,17 @@ It refuses, writing nothing, when `AGENTS.md` or `CLAUDE.md` has uncommitted cha
 
 **What this does not prove:** which files a particular host actually loaded in a session. Check that with a fresh session in each tool you use.
 
+## Evergreen skills in your workspace (3.10)
+
+Reusable skills live in Evergreen. Your workspace does not copy them; it selects them. In `00_AIOS/evergreen.json`, add a `skills` list. Each entry has a `name`, a one-line `description`, the Evergreen `path` of the skill's entry file and a `binding`: your own file saying which inputs it uses and where its output goes. The pin is the file's `read_ref`, or an entry's own `read_ref`, and must be a full 40-character commit.
+
+```bash
+python3 scripts/aios/aios.py adapters render-evergreen-skills --target .           # write the stubs
+python3 scripts/aios/aios.py adapters render-evergreen-skills --target . --check   # report drift only
+```
+
+The command writes one short stub per skill in `.claude/skills/<name>/SKILL.md` (for Claude) and `.agents/skills/<name>/SKILL.md` (for Codex), because each tool discovers skills only there. A stub holds the name, the description, "load this Evergreen path at this pin" and your binding path, and nothing else. Change the selection in `evergreen.json` and render again: stubs you no longer select are removed. The command refuses, writing nothing, when a stub path already holds a skill it did not generate, and a moving ref such as `main` is refused. The stub does not fetch Evergreen for you: the session must be able to read the pinned repository.
+
 ## Getting an exact release
 
 Every release is a record, `releases/starter-X.Y.Z.json`, plus a tag, `starter-X.Y.Z`. The

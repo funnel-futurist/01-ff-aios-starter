@@ -319,6 +319,7 @@ def scan(root):
 WRITES = {
     'aios:cmd_adapters_adopt_entry': {'git status': 1},
     'adapters:adopt_entry': {'open:w': 2},
+    'adapters:write_evergreen_stubs': {'open:w': 1, 'os.remove': 1, 'os.makedirs': 1, 'os.rmdir': 1},
     'aios:cmd_adapters_render_skills': {'util.write_file': 1},
     'aios:cmd_governance_render': {'open:w': 1, 'util.ensure_parent': 1},
     'aios:cmd_install': {'os.makedirs': 1},
@@ -385,6 +386,7 @@ _READ_GIT = "runs only read-only git (%s); its command is built in a variable in
 _RELEASE = "release tooling, run in the Starter's own repository: writes the file named with --out"
 TABLE = {
     "aios:cmd_adapters_adopt_entry": ("allowlist", "runs read-only `git status` on the two entry files before adopt_entry; refuses if either is uncommitted"),
+    "adapters:write_evergreen_stubs": ("allowlist", "operator-invoked 3.10 stub render into the client's own .claude/.agents skill folders: writes only files carrying the generated marker, refuses on any other file at a stub path, removes only marked stubs no longer selected (git is the undo)"),
     "adapters:adopt_entry": ("allowlist", "operator-invoked 3.9 migration of the client's own AGENTS.md and CLAUDE.md, refused unless AGENTS.md is the unedited legacy bootstrap and both are committed (git is the undo)"),
     "aios:cmd_adapters_render_skills": ("own", "inside_another_repository"),
     "aios:cmd_governance_render": ("allowlist", "writes the rendered CODEOWNERS to the path given with --out"),
