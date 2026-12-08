@@ -31,7 +31,6 @@
 
 # The brain's constitution + the skill/hook engine (governs every session + agent)
 /CLAUDE.md                  @phoenix-ship-it @Joburn-ai
-/.claude/skills/            @phoenix-ship-it @Joburn-ai
 /.claude/settings.json      @phoenix-ship-it @Joburn-ai
 /.claude/hooks/             @phoenix-ship-it @Joburn-ai
 
@@ -50,3 +49,5 @@
 /templates/governance/      @phoenix-ship-it @Joburn-ai
 
 # Deliberately NOT owner-gated: your normal docs, deliverables, and day-to-day work move freely.
+# Routine paths (skills, records, context docs) were removed from owner reservation on 2026-12-08:
+# they merge after one independent exact-head review through the maintained gate. See the PR that made this change.
