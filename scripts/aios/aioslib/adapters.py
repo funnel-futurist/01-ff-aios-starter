@@ -68,6 +68,8 @@ ENTRY_SECTION = """
 - **Claude Code** reads `CLAUDE.md`, which only imports this file. Keep `CLAUDE.md` as that one line; put every rule here.
 - **Codex and other tools** read this file natively. At session start, also read each file named on an `@path` line at the end of this file (and any `@path` lines inside those files), resolving each path from the file that names it. If one is missing, unreadable, outside this workspace or a credential file, stop and report the exact context problem instead of guessing.
 - Codex discovers eight Starter workflows under `.agents/skills/`: `$start`, `$start-my-day`, `$context_load`, `$grill_me`, `$onboard_wizard`, `$project_management`, `$wrap-up` and `$review-queue`. Their canonical instructions stay under `.claude/skills/`; for any other workflow, open its canonical `SKILL.md`.
+- If you cannot read files, report context NOT LOADED and stop workspace actions. Never substitute a template snapshot, cached company context, guessed routing or a guessed core version for a file you could not read.
+- A startup read that this file instructs is a tool action. It is not native support for `@` imports and not a security hook. Nested `AGENTS.md` files may add folder-specific instructions, but they grant no permissions and do not prove the startup read happened.
 - Provider folders (`.claude/`, `.codex/`, `.agents/`) hold only what a tool's native features need (skills, hooks, settings). They never hold a second copy of these rules.
 """
 
