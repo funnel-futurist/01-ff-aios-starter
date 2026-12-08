@@ -1781,8 +1781,9 @@ class ReleaseRecord(unittest.TestCase):
     def test_the_map_line_is_declared_and_in_the_template_once(self):
         spec_file = os.path.join(harness.REPO_ROOT, "release", "package_spec.json")
         spec = util.read_json(spec_file)
-        self.assertIn({"path": "CLAUDE.md", "line": MAP_LINE}, spec["seed_lines"])
-        with open(os.path.join(harness.REPO_ROOT, "CLAUDE.md"), encoding="utf-8") as fh:
+        # since 3.9 the seed lines live in AGENTS.md, which CLAUDE.md imports
+        self.assertIn({"path": "AGENTS.md", "line": MAP_LINE}, spec["seed_lines"])
+        with open(os.path.join(harness.REPO_ROOT, "AGENTS.md"), encoding="utf-8") as fh:
             self.assertEqual(fh.read().splitlines().count(MAP_LINE), 1)
 
 

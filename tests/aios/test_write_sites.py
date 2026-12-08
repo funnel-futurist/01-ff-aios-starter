@@ -317,7 +317,8 @@ def scan(root):
 
 
 WRITES = {
-    'aios:cmd_adapters_render': {'open:w': 1},
+    'aios:cmd_adapters_adopt_entry': {'git status': 1},
+    'adapters:adopt_entry': {'open:w': 2},
     'aios:cmd_adapters_render_skills': {'util.write_file': 1},
     'aios:cmd_governance_render': {'open:w': 1, 'util.ensure_parent': 1},
     'aios:cmd_install': {'os.makedirs': 1},
@@ -383,7 +384,8 @@ _VAULT = ("the multi-repository vault tool (aios workspace init and sync): write
 _READ_GIT = "runs only read-only git (%s); its command is built in a variable in this function, so the scanner can't read it"
 _RELEASE = "release tooling, run in the Starter's own repository: writes the file named with --out"
 TABLE = {
-    "aios:cmd_adapters_render": ("allowlist", "writes the rendered adapter file to the path given with --out"),
+    "aios:cmd_adapters_adopt_entry": ("allowlist", "runs read-only `git status` on the two entry files before adopt_entry; refuses if either is uncommitted"),
+    "adapters:adopt_entry": ("allowlist", "operator-invoked 3.9 migration of the client's own AGENTS.md and CLAUDE.md, refused unless AGENTS.md is the unedited legacy bootstrap and both are committed (git is the undo)"),
     "aios:cmd_adapters_render_skills": ("own", "inside_another_repository"),
     "aios:cmd_governance_render": ("allowlist", "writes the rendered CODEOWNERS to the path given with --out"),
     "aios:cmd_install": ("allowlist", "makes the workspace folder itself when it doesn't exist; install() then checks "

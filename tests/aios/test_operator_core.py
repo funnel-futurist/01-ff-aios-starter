@@ -60,9 +60,9 @@ class OperatorCorePins(unittest.TestCase):
         spec = json.loads(read("release/package_spec.json"))
         self.assertEqual(release.classify(spec, CORE_REL), "managed")
         self.assertEqual(release.classify(spec, MANIFEST_REL), "managed")
-        self.assertIn({"path": "CLAUDE.md", "line": self.manifest["import_line"]},
+        self.assertIn({"path": "AGENTS.md", "line": self.manifest["import_line"]},
                       spec["seed_lines"])
-        claude = read("CLAUDE.md").decode("utf-8").splitlines()
+        claude = read("AGENTS.md").decode("utf-8").splitlines()
         self.assertEqual(claude.count(self.manifest["import_line"]), 1)
 
 

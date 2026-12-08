@@ -1,18 +1,18 @@
 {
   "differences": [
     "line 2: this edition note",
-    "section 8: names the one import line a release adds to CLAUDE.md, which the source's 'never touch' sentence doesn't",
+    "section 8: names the one import line a release adds to AGENTS.md (CLAUDE.md before Starter 3.9), which the source's 'never touch' sentence doesn't",
     "section 9: points to the workspace's own voice rules and the /humanize skill instead of a repository clients can't open"
   ],
   "edition": "client",
   "import_line": "@.aios/operator_core/OPERATOR_CORE.md",
   "scope": "client",
-  "sha256": "eec929f5991f698749020697d4c0c387412ed2859dd5a9f9961a4bf5f348788c",
+  "sha256": "105ee69707f4b50bbaca97f2e700768398b06690465fc6ef36d83653a4a8cc0e",
   "shipped_in": "starter-3.0.0",
   "source_commit": "003506ac42f5d4cb2c9d31a01acc4dad0e5ee20a",
   "source_path": "00_Foundations/operator_core/OPERATOR_CORE.md",
   "source_pr": "funnel-futurist/ai-os#492",
   "source_repo": "funnel-futurist/ai-os",
   "source_sha256": "79547f8e2b1de98b2953872831a54941b8beda446b5da7297ca83ed29de81160",
-  "version": "1.2.0"
+  "version": "1.2.1"
 }
