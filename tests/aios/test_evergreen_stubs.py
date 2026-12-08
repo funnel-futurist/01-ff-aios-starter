@@ -62,6 +62,13 @@ class Stubs(unittest.TestCase):
         self.assertEqual(self.read(".claude/skills/utm_builder/SKILL.md"), "# my own skill\n")
         self.assertFalse(os.path.exists(os.path.join(self.tmp, ".agents/skills/utm_builder/SKILL.md")))
 
+    def test_a_skill_that_only_quotes_the_marker_is_not_treated_as_generated(self):
+        own = "---\nname: utm_builder\n---\n\n# my own skill\n\nIt mentions %s in its notes.\n" % adapters.EVERGREEN_STUB_MARK
+        harness.write(self.tmp, ".claude/skills/utm_builder/SKILL.md", own)
+        with self.assertRaises(Refusal):
+            adapters.write_evergreen_stubs(self.tmp)
+        self.assertEqual(self.read(".claude/skills/utm_builder/SKILL.md"), own)
+
     def test_a_moving_ref_a_missing_binding_and_a_path_escape_refuse(self):
         for bad in (dict(SEL, read_ref="main"),
                     dict(SEL, skills=[dict(SEL["skills"][0], binding="00_AIOS/bindings/none.md")]),

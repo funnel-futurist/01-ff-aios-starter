@@ -393,6 +393,14 @@ _NAME = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
 _PIN = re.compile(r"^[0-9a-f]{40}$")
 
 
+def _is_generated_stub(text):
+    # Generated only when the marker is the first line after the frontmatter, not merely quoted somewhere.
+    if not text.startswith("---\n"):
+        return False
+    parts = text.split("\n---\n", 1)
+    return len(parts) == 2 and parts[1].lstrip("\n").startswith(EVERGREEN_STUB_MARK)
+
+
 def _safe_rel(value, what):
     if (not isinstance(value, str) or not value or value.startswith("/") or "\\" in value
             or any(part in ("", ".", "..") for part in value.split("/"))):
@@ -461,7 +469,7 @@ def _existing_stubs(repo):
             full = os.path.join(repo, rel)
             if os.path.isfile(full) and not os.path.islink(full):
                 with open(full, encoding="utf-8", errors="replace") as fh:
-                    if EVERGREEN_STUB_MARK in fh.read():
+                    if _is_generated_stub(fh.read()):
                         found.append(rel)
     return found
 
@@ -495,7 +503,7 @@ def write_evergreen_stubs(repo):
                 clash.append(rel)
                 continue
             with open(full, encoding="utf-8", errors="replace") as fh:
-                if EVERGREEN_STUB_MARK not in fh.read():
+                if not _is_generated_stub(fh.read()):
                     clash.append(rel)
     if clash:
         raise Refusal(EXIT_PACKAGE, "%d stub path(s) hold a skill this command did not generate; nothing was changed"
