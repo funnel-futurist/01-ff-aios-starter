@@ -4,6 +4,7 @@
   "exclude": [
     "00-standards/**",
     ".github/workflows/standards.yml",
+    ".github/workflows/release-tag.yml",
     "evidence/**",
     "releases/**",
     "release/**",

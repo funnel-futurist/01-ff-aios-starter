@@ -768,8 +768,9 @@ off, set `AIOS_NO_RELEASE_NOTICE=1` in your environment.
 3. Compute the tag target, from `main` after the approval merged:
    `python3 scripts/aios/aios.py release tag-target --release-id starter-X.Y.Z --record-rev main`.
    It prints one commit: the pinned commit plus only `releases/starter-X.Y.Z.json` and
-   `releases/starter-X.Y.Z.BRIEF.md`, already checked with `check-tag --strict`. Push that commit to
-   a branch named `release/starter-X.Y.Z-tag`, so the commit is in the repository before the tag.
+   `releases/starter-X.Y.Z.BRIEF.md`, already checked with `check-tag --strict`. It writes only that commit object to the local
+   repository: no branch, ref or tag. Push the commit to a branch named `release/starter-X.Y.Z-tag`,
+   so it exists on GitHub before the tag does.
 4. Tag **that commit** with an annotated tag, prove it again with
    `python3 scripts/aios/aios.py release check-tag starter-X.Y.Z --release-id starter-X.Y.Z --strict`,
    then push the tag. The `Release tag` workflow re-runs the strict check on every pushed tag.
