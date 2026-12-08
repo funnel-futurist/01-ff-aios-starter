@@ -326,6 +326,8 @@ WRITES = {
     'aios:cmd_install_package': {'os.makedirs': 1},
     'aios:cmd_protected_fingerprint': {'util.write_json': 1},
     'aios:cmd_release_build': {'util.write_json': 1},
+    'release:tag_target': {'tempfile.TemporaryDirectory': 1},
+    'release:tag_target.git': {'git ?': 1},
     'hosting:_get': {'open:?': 1},
     'install:_Lock.__enter__': {'os.open': 1, 'os.write': 1, 'util.ensure_parent': 1},
     'install:_Lock.__exit__': {'os.remove': 1},
@@ -397,6 +399,8 @@ TABLE = {
                                               "under it before its first write"),
     "aios:cmd_protected_fingerprint": ("allowlist", _RELEASE),
     "aios:cmd_release_build": ("allowlist", _RELEASE),
+    "release:tag_target": ("allowlist", "release tooling, run in the Starter's own repository: a private temporary index for building the tag-target commit, removed on exit"),
+    "release:tag_target.git": ("allowlist", "release tooling, run in the Starter's own repository: read-tree/update-index into that temporary index, write-tree and commit-tree write only git objects; no branch, ref, tag or working-tree file"),
     "hosting:_get": ("allowlist", "an HTTP request through urllib's opener (_OPENER.open(req)), not a file; counted "
                                   "because the scanner can't tell what an attribute's open opens"),
     "install:_Lock.__enter__": ("own", "_RecoveryGuard"),

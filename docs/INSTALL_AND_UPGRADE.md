@@ -765,9 +765,23 @@ off, set `AIOS_NO_RELEASE_NOTICE=1` in your environment.
 2. The founder approves that exact commit, in their own words. Record it in
    `releases/starter-X.Y.Z.json` (`status: approved`, `approval.approved_by`, `approved_at`,
    `basis`) and merge that change to `main`.
-3. Tag **the commit that recorded the approval** with an annotated tag, then prove it:
-   `python3 scripts/aios/aios.py release check-tag starter-X.Y.Z --release-id starter-X.Y.Z`.
-   Push the tag only once that passes. Never move a tag that is already published.
+3. Compute the tag target, from `main` after the approval merged:
+   `python3 scripts/aios/aios.py release tag-target --release-id starter-X.Y.Z --record-rev main`.
+   It prints one commit: the pinned commit plus only `releases/starter-X.Y.Z.json` and
+   `releases/starter-X.Y.Z.BRIEF.md`, already checked with `check-tag --strict`. It writes only that commit object to the local
+   repository: no branch, ref or tag. Push the commit to a branch named `release/starter-X.Y.Z-tag`,
+   so it exists on GitHub before the tag does.
+4. Tag **that commit** with an annotated tag, prove it again with
+   `python3 scripts/aios/aios.py release check-tag starter-X.Y.Z --release-id starter-X.Y.Z --strict`,
+   then push the tag. The `Release tag` workflow re-runs the strict check on every pushed tag.
+   Never move a tag that is already published.
+
+**Why the tag is not simply the approval commit on `main`.** Work that merges to `main` after the
+pin, and before the approval record, would otherwise ride along in the tagged checkout. That happened
+with 3.9.0: the 3.10 stub generator merged first, and tagging the record commit would have shipped
+3.10 code under the 3.9.0 name. A tag target built from the pin makes the merge order irrelevant.
+`--strict` also refuses changes outside the package (tests, docs), which the plain check does not
+compare. Tags from before 3.9.0 were made with the old step and pass the plain check only.
 
 ## Exit codes
 

@@ -1,0 +1,27 @@
+# Every release tag is checked strictly the moment it is pushed.
+#
+# The required step comes before the tag: `aios release tag-target` computes the commit to tag
+# (the pinned commit plus only the release's record files) and verifies it. This job is the
+# independent readback after the push. If it fails, the tag is not the approved release and
+# must not be announced. Report it; never move or delete a published tag without the owner.
+# Template repository only; this file is not in the package, so client workspaces never get it.
+name: Release tag
+
+on:
+  push:
+    tags: ["starter-*"]
+
+permissions:
+  contents: read
+
+jobs:
+  check-tag:
+    if: github.repository_id == '1259992353'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+      - name: The tag is the pinned commit plus only its release record
+        run: python3 scripts/aios/aios.py release check-tag "$GITHUB_REF_NAME" --release-id "$GITHUB_REF_NAME" --strict --repo .
