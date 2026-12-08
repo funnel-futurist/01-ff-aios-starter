@@ -5,7 +5,7 @@ Your workspace has two kinds of file, and everything here follows from the diffe
 | | |
 |---|---|
 | **Managed** | The system layer the release owns: skills, hooks, scripts, workflows, the setup docs. An upgrade replaces these. |
-| **Yours** | Everything else: `CLAUDE.md`, your foundations, deliverables, logs, and every file you create. **No upgrade, rollback or install ever writes to these.** |
+| **Yours** | Everything else: `AGENTS.md` (your constitution, from 3.9), `CLAUDE.md`, your foundations, deliverables, logs, and every file you create. **No upgrade, rollback or install ever writes to these.** |
 
 An upgrade changes the machine. It never touches your work.
 
@@ -89,6 +89,31 @@ This is the one time an upgrade changes where your files are. It still never cha
 ## Upgrading to 3.1 (two CODEOWNERS rules)
 
 From 3.0.0 it's an ordinary upgrade: nothing moves. One step afterwards. The upgrade adds the install record (`.aios/install.json`) and the adoption plan (`.aios/adoption.json`) to the founder lane in `.aios/roles.json`, because they say which files are the installer's own. `.github/CODEOWNERS` is yours, so the upgrade doesn't write it. Add a rule for each, with the same handles as your `/.aios/roles.json` line (an adopted repository with its plan elsewhere uses that plan's path, `adoption.plan` in the record), and merge it with a founder's approval. The upgrade's output ends with a `NEXT:` line saying so while it isn't done. Until you do, `aios instance check` fails and `start` shows `founder review: NOT RESTORED`. Card: [Restore founder review](human_steps/restore_founder_review.md), section "After upgrading to 3.1".
+
+## Upgrading to 3.9 (AGENTS.md becomes the one entry)
+
+From 3.9, `AGENTS.md` is your constitution and the single entry every AI tool reads. `CLAUDE.md` is a one-line pointer, `@AGENTS.md`, so Claude Code still loads everything natively. Both are your files (seeds): no upgrade or rollback ever rewrites them.
+
+**What a fresh 3.9 install writes:** `AGENTS.md` with the full constitution and its three `@` lines (Operator Core, folder map, output routing), and `CLAUDE.md` as the pointer.
+
+**What the upgrade from 3.8 does:**
+- `AGENTS.md` stops being a managed file and becomes yours. The upgrade keeps the bytes you have (the old bootstrap) and adds the release's seed line `@.aios/operator_core/OPERATOR_CORE.md` to it once. `--dry-run` shows the line first.
+- `CLAUDE.md` is not touched. Your rules stay there until you move them.
+- `verify` is clean, and `adapters check` (in the Starter repository) reports a workspace whose `CLAUDE.md` does not yet import `AGENTS.md`.
+
+**Then move your constitution, once, with one command** (commit first; git is the undo):
+
+```bash
+python3 scripts/aios/aios.py adapters adopt-entry --target .
+git diff            # AGENTS.md now holds your CLAUDE.md text byte for byte, plus a short "How each tool loads this file" section
+git commit -am "Make AGENTS.md the entry (Starter 3.9)"
+```
+
+It refuses, writing nothing, when `AGENTS.md` or `CLAUDE.md` has uncommitted changes, or when `AGENTS.md` is anything other than the unedited old bootstrap followed only by `@path` lines, because then it may hold your own rules. In that case, merge `CLAUDE.md` into `AGENTS.md` by hand, replace `CLAUDE.md` with the line `@AGENTS.md`, and commit. Running it again after it has run does nothing.
+
+**Rolling back to 3.8:** rollback refuses while `AGENTS.md` holds your text, because 3.8 would replace it with the managed bootstrap. First `git revert` the adopt-entry commit (your rules go back to `CLAUDE.md`), then move `AGENTS.md` aside (for example `git mv AGENTS.md AGENTS.md.3-9`), then run `rollback`. It restores the 3.8 bootstrap.
+
+**What this does not prove:** which files a particular host actually loaded in a session. Check that with a fresh session in each tool you use.
 
 ## Getting an exact release
 
@@ -529,21 +554,19 @@ are, even one with a Starter 2.x name, and your `CLAUDE.md` is never edited.
    file it prints the diff and the two ways forward: revert it, or keep your change by moving
    it into a file the release doesn't manage. For `.claude/settings.json` that file is
    `.claude/settings.local.json` (see "Your own settings" below).
-3. Refuses if the new release ships a path that already exists as your own file. The likeliest
-   one is `AGENTS.md`, the managed Codex bootstrap that tells a tools-enabled session to read
-   the current client-owned `CLAUDE.md` and its permitted imports. It does not snapshot them.
-   If you wrote your own root instructions, keep them and stop for an explicit reconciliation:
-   company rules belong in your client-owned constitution or permitted context, while a root
-   override can replace the normal bootstrap. Preserve your rules, then verify actual startup
-   reads after the owner has reconciled them; do not delete custom instructions to force an upgrade.
+3. Refuses if the new release ships a managed path that already exists as your own file. Before
+   3.9 the likeliest one was `AGENTS.md`, then a managed bootstrap; from 3.9 `AGENTS.md` is a seed
+   (yours), so an existing one is kept, never refused or replaced. Do not delete your own
+   instructions to force an upgrade.
 4. Snapshots every managed file and writes a journal **before** changing anything.
 5. Replaces managed files. Adds new seed files only where they do not already exist.
    **Seed files are never upgraded:** `CLAUDE.md` and the foundation folders are written once and
    are yours from then on, so an improvement to them reaches an existing workspace only through
    the release notes. **One exception, declared in the release:** a *seed line*, one line a
    release adds once to a seed file that predates it. From 2.7.2 that is the operator core's
-   import in `CLAUDE.md` (`@.aios/operator_core/OPERATOR_CORE.md`). It is added once, never
-   twice, never into a `CLAUDE.md` you deleted, never through a link or into a submodule, and never
+   import in `CLAUDE.md` (`@.aios/operator_core/OPERATOR_CORE.md`); from 3.9 the seed lines go into
+   `AGENTS.md`. A line is added once, never
+   twice, never into a file you deleted, never through a link or into a submodule, and never
    again after you remove it; a rollback
    takes it back; `--dry-run` shows it; `verify` reports whether it is still there.
 6. Re-hashes everything and compares it to the new manifest.
@@ -742,7 +765,7 @@ off, set `AIOS_NO_RELEASE_NOTICE=1` in your environment.
 
 ## Output routing in the next approved release
 
-`docs/output-routing.md` is managed and refreshed by the existing release mechanism. The package spec adds `@docs/output-routing.md` once to the client-owned `CLAUDE.md`, following the existing seed-line and rollback contract. Codex's managed `AGENTS.md` already instructs the worker to read that file and its imports; Claude uses its native import path. An instruction path is not proof either host ran.
+`docs/output-routing.md` is managed and refreshed by the existing release mechanism. The package spec adds `@docs/output-routing.md` once to the client-owned entry file (`CLAUDE.md` before 3.9, `AGENTS.md` from 3.9), following the existing seed-line and rollback contract. `AGENTS.md` instructs non-Claude hosts to read the files on its `@` lines; Claude follows them as native imports through `CLAUDE.md`. An instruction path is not proof either host ran.
 
 `00_AIOS/routing.md` and production output READMEs remain seeds. A new install gets their release bytes; an upgrade preserves existing client edits and adds only missing, never-before-seeded paths. Deleted client seeds are not resurrected. The imported managed guide links the two new output instructions without changing existing company indexes. If an existing category index lacks those links, report that exact company-owned route gap for its normal review; do not overwrite it. A deleted seed is not recreated.
 

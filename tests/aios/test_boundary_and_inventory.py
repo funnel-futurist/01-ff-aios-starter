@@ -334,9 +334,10 @@ class Inventory(Sandbox):
                       if os.path.isfile(os.path.join(root, d, "SKILL.md")))
 
     def test_claude_md_names_every_skill(self):
-        text = open(os.path.join(REAL_ROOT, "CLAUDE.md")).read()
+        # Name kept for the adapter evidence list; since 3.9 the map is AGENTS.md, which CLAUDE.md imports.
+        text = open(os.path.join(REAL_ROOT, "AGENTS.md")).read()
         missing = [s for s in self.skills() if s not in text]
-        self.assertEqual(missing, [], "CLAUDE.md is the map Claude reads on every message")
+        self.assertEqual(missing, [], "AGENTS.md is the map every tool reads each session")
 
     def test_the_skills_catalog_names_every_skill(self):
         text = open(os.path.join(REAL_ROOT, ".claude", "skills", "README.md")).read()

@@ -691,12 +691,22 @@ def cmd_adapters_check(args):
     return EXIT_OK
 
 
-def cmd_adapters_render(args):
-    repo = os.path.abspath(args.repo)
-    text = adapters.render_agents_md(repo)
-    with open(os.path.join(repo, adapters.AGENTS_PATH), "w", encoding="utf-8") as fh:
-        fh.write(text)
-    _say("wrote %s (%d bytes), the managed live-context bootstrap; client context was not read or changed" % (adapters.AGENTS_PATH, len(text.encode("utf-8"))))
+def cmd_adapters_adopt_entry(args):
+    repo = os.path.abspath(args.target)
+    for rel in (adapters.AGENTS_PATH, adapters.CLAUDE_PATH):
+        if os.path.lexists(os.path.join(repo, rel)) and not util.is_tracked(repo, rel):
+            raise Refusal(util.EXIT_STATE, "%s isn't committed; nothing was changed" % rel, ["commit it, then run this again"])
+    dirty = util.git(repo, ["status", "--porcelain", "--", adapters.AGENTS_PATH, adapters.CLAUDE_PATH])
+    if dirty.strip():
+        raise Refusal(util.EXIT_STATE, "AGENTS.md or CLAUDE.md has uncommitted changes; nothing was changed",
+                      [dirty.strip(), "commit them, then run this again (git is how you undo this step)"])
+    changed = adapters.adopt_entry(repo)
+    if not changed:
+        _say("already done: CLAUDE.md imports AGENTS.md")
+    for line in changed:
+        _say(line)
+    if changed:
+        _say("review the diff, commit it; to undo before committing: git checkout -- AGENTS.md CLAUDE.md")
     return EXIT_OK
 
 
@@ -944,9 +954,9 @@ def build_parser():
     adc = adsub.add_parser("check", help="the manifest and the tree must agree")
     adc.add_argument("--repo", default=_repo_root())
     adc.set_defaults(func=cmd_adapters_check)
-    adr = adsub.add_parser("render", help="write the managed AGENTS.md live-context bootstrap")
-    adr.add_argument("--repo", default=_repo_root())
-    adr.set_defaults(func=cmd_adapters_render)
+    adr = adsub.add_parser("adopt-entry", help="3.9: make AGENTS.md the entry and CLAUDE.md its one-line pointer")
+    adr.add_argument("--target", default=".")
+    adr.set_defaults(func=cmd_adapters_adopt_entry)
     ads = adsub.add_parser("render-skills", help="write thin native Codex entries for the eight supported workflows")
     ads.add_argument("--repo", default=_repo_root())
     ads.set_defaults(func=cmd_adapters_render_skills)

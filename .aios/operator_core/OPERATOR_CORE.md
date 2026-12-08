@@ -1,6 +1,6 @@
-<!-- aios-operator-core v1.2.0 -->
+<!-- aios-operator-core v1.2.1 -->
 <!-- Client edition. It differs from the source in sections 8 and 9 only; .aios/operator_core/manifest.json says how. Managed by the Starter: don't edit this file, an upgrade replaces it. -->
-# AIOS Operator Core v1.2.0
+# AIOS Operator Core v1.2.1
 
 The common way any AIOS session explains work, asks humans for things, routes work, and records what it did. It is guidance, not security enforcement. Business methods (copy, RevOps, design) live in their own domain repos. If this file and a repo's own instructions disagree on one of these topics, say so and follow the stricter one, with one exception: when the owner has explicitly replaced an older workflow, the replacement wins, even if the old one asked for more approvals. A superseded instruction doesn't bring an approval loop back. A platform permission that still denies an action is different: it is never superseded by an instruction, and you never route around it.
 
@@ -86,7 +86,7 @@ An upload is not integration. Do not delete the original because a summary exist
 - New file only for an independently owned outcome, a different audience, immutable evidence or a separately versioned release.
 - Do not rename load-bearing paths for tidiness. Moves need a link migration and a receipt.
 - Rule changes are releases: capture, change the one source, test, publish a version, update consumers, verify. "Available," "installed," "loaded in this session" and "behavior verified" are four different states. Merging an import closes the install; a session already running keeps the instructions it started with, so check a fresh session before claiming the behavior changed.
-- Client upgrades replace the managed core and never touch the client's own files or data, apart from the one import line a release declares for `CLAUDE.md`: added once, never twice, and taken back by a rollback.
+- Client upgrades replace the managed core and never touch the client's own files or data, apart from the one import line a release declares for `AGENTS.md` (`CLAUDE.md` before Starter 3.9): added once, never twice, and taken back by a rollback.
 - After an approved communication-rule release merges, prepare a short team notice with the exact version, change, source and existing approved-version update route. Ask before sending unless that notice and audience are already authorized. Teammates preserve local work, inspect the approved version and follow their established installer/release flow; never blindly pull an unreviewed branch or unapproved package. Verify the installed version and a fresh-session behavior check before calling adoption complete.
 
 ## 9. Writing standard (referenced, not copied)

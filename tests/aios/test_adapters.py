@@ -67,8 +67,9 @@ class FixtureTree(Sandbox):
         self.assertIn(".codex/hooks/x.js", found)
 
     def test_declaring_a_file_for_a_tool_makes_it_pass_but_never_makes_the_tool_verified(self):
-        # The real rendering: a placeholder AGENTS.md is now (rightly) reported as stale.
-        harness.write(self.repo, "AGENTS.md", adapters.render_agents_md(self.repo))
+        # The real 3.9 route: CLAUDE.md imports AGENTS.md (a missing import is reported).
+        harness.write(self.repo, "CLAUDE.md", adapters.CLAUDE_POINTER)
+        harness.write(self.repo, "AGENTS.md", "# Your AIOS\n")
         m = _manifest()
         m["tools"]["codex"]["files"] = ["AGENTS.md"]
         self.put(m)

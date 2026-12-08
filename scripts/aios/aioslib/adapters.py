@@ -36,9 +36,17 @@ NATIVE_CODEX_SKILLS = (
     "project_management", "wrap-up", "review-queue",
 )
 
-# Codex loads this bootstrap, then uses its read tools for the client's current constitution.
-# A generated snapshot of the template's CLAUDE.md would hide later client customizations.
-AGENTS_HEADER = """\
+# Starter 3.9: AGENTS.md is the client's constitution and the single entry for every host. CLAUDE.md is a
+# one-line compatibility pointer so Claude Code loads AGENTS.md natively. Both are seeds: the client's.
+CLAUDE_IMPORT = "@AGENTS.md"
+CLAUDE_POINTER = (
+    "<!-- Compatibility pointer. AGENTS.md is the single authoritative entry; Claude Code loads CLAUDE.md "
+    "natively, so this file only imports AGENTS.md (and, through it, everything AGENTS.md imports). Keep your "
+    "rules in AGENTS.md. -->\n" + CLAUDE_IMPORT + "\n")
+
+# The managed bootstrap that Starter 3.8 and earlier shipped as AGENTS.md. `adopt-entry` recognizes it (alone,
+# or followed only by `@path` seed lines) as safe to replace; any other AGENTS.md content is the client's.
+LEGACY_AGENTS_BOOTSTRAP = """\
 <!-- Managed Starter bootstrap. An approved upgrade replaces it; verify reports a hand edit. Client context stays in CLAUDE.md and the files it imports. -->
 # Instructions for Codex and other tools that read AGENTS.md
 
@@ -54,30 +62,79 @@ This startup read is a tool action instructed by AGENTS.md, not native Codex sup
 - Normal Codex instruction hierarchy still applies: a root override can replace this bootstrap, and nested AGENTS.md files can add folder-specific instructions. Those files do not grant permissions or prove this startup read happened.
 """
 
+ENTRY_SECTION = """
+## How each tool loads this file
 
-def render_agents_md(repo):
-    """The managed bootstrap never reads, snapshots or overwrites client context.
-
-    `repo` remains part of the authoring interface; live context is read by the session,
-    not by this renderer. That also keeps client rules out of a shared generated file.
-    """
-    return AGENTS_HEADER
+- **Claude Code** reads `CLAUDE.md`, which only imports this file. Keep `CLAUDE.md` as that one line; put every rule here.
+- **Codex and other tools** read this file natively. At session start, also read each file named on an `@path` line at the end of this file (and any `@path` lines inside those files), resolving each path from the file that names it. If one is missing, unreadable, outside this workspace or a credential file, stop and report the exact context problem instead of guessing.
+- Codex discovers eight Starter workflows under `.agents/skills/`: `$start`, `$start-my-day`, `$context_load`, `$grill_me`, `$onboard_wizard`, `$project_management`, `$wrap-up` and `$review-queue`. Their canonical instructions stay under `.claude/skills/`; for any other workflow, open its canonical `SKILL.md`.
+- Provider folders (`.claude/`, `.codex/`, `.agents/`) hold only what a tool's native features need (skills, hooks, settings). They never hold a second copy of these rules.
+"""
 
 
-def agents_md_problem(repo):
-    """None when AGENTS.md is exactly what `render_agents_md` produces for this tree."""
-    path = os.path.join(repo, AGENTS_PATH)
-    if not os.path.isfile(path):
-        return "%s is missing: run `python3 scripts/aios/aios.py adapters render`" % AGENTS_PATH
-    try:
-        expected = render_agents_md(repo)
-    except Refusal as exc:
-        return "%s can't be rendered: %s" % (AGENTS_PATH, exc.message)
+def _read(repo, rel):
+    path = os.path.join(repo, rel)
+    if os.path.islink(path) or not os.path.isfile(path):
+        return None
     with open(path, encoding="utf-8") as fh:
-        if fh.read() != expected:
-            return ("%s is not the managed bootstrap: run "
-                    "`python3 scripts/aios/aios.py adapters render`" % AGENTS_PATH)
+        return fh.read()
+
+
+def _is_pointer(text):
+    return text is not None and CLAUDE_IMPORT in [l.strip() for l in text.splitlines()]
+
+
+def _legacy_bootstrap_lines(text):
+    """The `@path` lines after an unedited legacy bootstrap, or None when AGENTS.md is anything else."""
+    if text is None or not text.startswith(LEGACY_AGENTS_BOOTSTRAP):
+        return None
+    rest = [l.strip() for l in text[len(LEGACY_AGENTS_BOOTSTRAP):].splitlines() if l.strip()]
+    return rest if all(l.startswith("@") and " " not in l for l in rest) else None
+
+
+def entry_problem(repo):
+    """None when AGENTS.md exists and CLAUDE.md imports it. Content is the client's; only the route is checked."""
+    agents, claude = _read(repo, AGENTS_PATH), _read(repo, CLAUDE_PATH)
+    if agents is None:
+        return "%s is missing or not a regular file: it is the authoritative entry" % AGENTS_PATH
+    if not _is_pointer(claude):
+        return ("%s does not import %s: run `python3 scripts/aios/aios.py adapters adopt-entry`"
+                % (CLAUDE_PATH, AGENTS_PATH))
     return None
+
+
+def adopt_entry(repo):
+    """Move a pre-3.9 workspace to the AGENTS.md entry. Returns a list of what changed (empty: already done).
+
+    Before: AGENTS.md is the unedited legacy bootstrap (optionally followed by `@path` lines) or absent, and
+    CLAUDE.md holds the constitution. After: AGENTS.md holds that constitution byte for byte, plus the
+    loading section and any `@path` lines AGENTS.md carried that it lacked; CLAUDE.md is the pointer.
+    Anything else refuses and writes nothing. Both files are the client's; the caller requires them committed.
+    """
+    agents, claude = _read(repo, AGENTS_PATH), _read(repo, CLAUDE_PATH)
+    if _is_pointer(claude):
+        return []
+    if claude is None:
+        raise Refusal(EXIT_PACKAGE, "%s is missing or not a regular file; nothing was changed" % CLAUDE_PATH)
+    extra = [] if agents is None else _legacy_bootstrap_lines(agents)
+    if extra is None:
+        raise Refusal(EXIT_PACKAGE, "%s is not the unedited Starter bootstrap, so it may hold your own rules; "
+                      "nothing was changed" % AGENTS_PATH,
+                      ["merge %s into %s by hand, replace %s with the line %s, and commit"
+                       % (CLAUDE_PATH, AGENTS_PATH, CLAUDE_PATH, CLAUDE_IMPORT)])
+    have = {l.strip() for l in claude.splitlines()}
+    body = claude if claude.endswith("\n") else claude + "\n"
+    if "## How each tool loads this file" not in claude:
+        body += ENTRY_SECTION
+    missing = [l for l in extra if l not in have]
+    if missing:
+        body += "\n" + "\n".join(missing) + "\n"
+    with open(os.path.join(repo, AGENTS_PATH), "w", encoding="utf-8") as fh:
+        fh.write(body)
+    with open(os.path.join(repo, CLAUDE_PATH), "w", encoding="utf-8") as fh:
+        fh.write(CLAUDE_POINTER)
+    return ["%s now holds the constitution from %s (%d bytes)" % (AGENTS_PATH, CLAUDE_PATH, len(body.encode("utf-8"))),
+            "%s is now the one-line pointer `%s`" % (CLAUDE_PATH, CLAUDE_IMPORT)]
 
 
 def _canonical_skill_metadata(repo, name):
@@ -313,8 +370,8 @@ def problems(repo, files):
             out.append("mixed entry %r must say which part is tool-specific and which is neutral"
                        % entry.get("path"))
 
-    if AGENTS_PATH in fileset:
-        stale = agents_md_problem(repo)
+    if AGENTS_PATH in fileset and CLAUDE_PATH in fileset:
+        stale = entry_problem(repo)
         if stale:
             out.append(stale)
     out.extend(codex_skill_problems(repo, tools.get("codex", {}).get("files") or []))
