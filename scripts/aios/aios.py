@@ -726,6 +726,24 @@ def cmd_adapters_render_skills(args):
     return EXIT_OK
 
 
+def cmd_adapters_render_evergreen_skills(args):
+    repo = os.path.abspath(args.target)
+    if args.check:
+        found = adapters.evergreen_stub_problems(repo)
+        if found:
+            raise Refusal(util.EXIT_VERIFY, "the Evergreen skill stubs differ from 00_AIOS/evergreen.json", found)
+        _say("Evergreen skill stubs match 00_AIOS/evergreen.json (%d skill(s))" % len(adapters.evergreen_skills(repo)))
+        return EXIT_OK
+    written, removed = adapters.write_evergreen_stubs(repo)
+    for rel in written:
+        _say("wrote   %s" % rel)
+    for rel in removed:
+        _say("removed %s (no longer selected)" % rel)
+    _say("%d skill(s) selected; %d stub(s) written, %d removed; review the diff and commit"
+         % (len(adapters.evergreen_skills(repo)), len(written), len(removed)))
+    return EXIT_OK
+
+
 def cmd_governance_check(args):
     root = os.path.abspath(args.root)
     config = None
@@ -960,6 +978,11 @@ def build_parser():
     ads = adsub.add_parser("render-skills", help="write thin native Codex entries for the eight supported workflows")
     ads.add_argument("--repo", default=_repo_root())
     ads.set_defaults(func=cmd_adapters_render_skills)
+
+    are = adsub.add_parser("render-evergreen-skills", help="3.10: write thin .claude/.agents skill stubs for the Evergreen skills 00_AIOS/evergreen.json selects")
+    are.add_argument("--target", default=".")
+    are.add_argument("--check", action="store_true", help="only report stubs that differ from the selection")
+    are.set_defaults(func=cmd_adapters_render_evergreen_skills)
 
     pr = sub.add_parser("protected", help="protected-text scan of the public tree")
     prsub = pr.add_subparsers(dest="subcommand")
