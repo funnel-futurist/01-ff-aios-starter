@@ -1,34 +1,51 @@
 {
   "format": "evergreen-source-reference@1",
-  "status": "planned_unverified",
-  "repository": null,
-  "planned_repository": null,
-  "read_ref": "main",
+  "status": "source_pinned_entitlement_undecided",
+  "repository": "funnel-futurist/ff-evergreen-intelligence",
+  "planned_repository": "funnel-futurist/ff-evergreen-intelligence",
+  "read_ref": "610d6c588d9cc8045eae169647894e0171e3c64d",
   "brains": [
     {
       "id": "copy",
-      "name": "Copy"
+      "name": "Copy",
+      "entry": "01_copy_brain/README.md"
     },
     {
       "id": "creation",
-      "name": "Creation"
+      "name": "Creation",
+      "entry": "02_creation_brain/README.md"
     },
     {
       "id": "team",
-      "name": "AI-Augmented Team"
+      "name": "AI-Augmented Team",
+      "entry": "03_ai_augmented_team/README.md"
     },
     {
       "id": "profit",
-      "name": "Profit OS"
+      "name": "Profit OS",
+      "entry": "04_profit_os/README.md"
     },
     {
       "id": "attention",
-      "name": "Attention"
+      "name": "Attention",
+      "entry": "05_attention/README.md"
+    },
+    {
+      "id": "development",
+      "name": "Development",
+      "entry": "06_development/README.md"
     }
   ],
   "access_owner": null,
   "read_identity": null,
   "verification_receipt": null,
   "verified_at": null,
-  "notes": "Company-owned reference for assistants and operators. No runtime reads or enforcement are implemented by this file. The source is FF's private Evergreen repository (shared with entitled clients). Set the actual repository and its entry paths only after its published structure and authorized Read access are verified. Never store tokens, keys, passwords or private inputs here."
+  "notes": "Pinned to the reviewed Evergreen revision 610d6c58 (the revision Company 01-ff-aios pins after owner-approved Evergreen #88-#93, #95, #97-#100). Read access is still granted per entitled reader by the owning business process; this file is not an entitlement system and grants nothing. entitled_methods and skills stay empty until the entitlement list is decided; each entry then names a method ID, its version from capability.json at read_ref, and a blank 00_AIOS/bindings/<id>.md. Never store tokens, keys, passwords, client data or private inputs here.",
+  "entitled_methods": [],
+  "entitlement_decision": {
+    "status": "undecided",
+    "owner": "Phoenix (Evergreen release and Starter entitlement owner)",
+    "rule": "List Evergreen method IDs only, each with its version and a blank binding path under 00_AIOS/bindings/. Never FF client or configuration data."
+  },
+  "skills": []
 }
