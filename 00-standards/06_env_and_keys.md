@@ -16,7 +16,8 @@ It applies to every repository and every installed AIOS. Nothing in it creates, 
   - the provider account that issued it;
   - the person's password manager;
   - the person's core `.env`;
-  - for a deployed app, the host's encrypted environment settings, such as a Vercel variable marked Sensitive.
+  - for a deployed app, the host's encrypted environment settings, such as a Vercel variable marked Sensitive;
+  - a secrets-manager config, only once it has passed the qualification in "Secrets-manager configs" below.
 - **Never anywhere else:** not in Slack, email, a Claude chat, a document, a screenshot or a commit.
 
 ## Label every key
@@ -46,6 +47,16 @@ Every AIOS has `00_AIOS/systems/key_registry.md`.
 - **What it's for:** it's the record of what tech you have. `connections.md` beside it lists the tools themselves.
 - **Later:** the connectors on each Claude account may be added to the same registry.
 
+## Secrets-manager configs
+
+A secrets manager, such as Doppler, holds keys in a project and config of its own. Treat it as a candidate place for a key until its qualification has passed:
+- **Access token:** the token that reads the config sits in one named entry of the operating system's keychain. It is read by exact name inside the process that needs it, with no fallback to another entry or account.
+- **Scope:** record the project and config the token is bound to. A token's config scope says nothing about the workplace's other configs or the permissions of the provider keys stored in it.
+- **Values:** a value reaches only the process that uses it. It never goes to a chat, a log, a command line, a file or a shared shell.
+- **Proof stages:** owner-reported, metadata read, synthetic canary proven, consumer migrated, original retired. Each stage proves only itself. Read access level and expiry from the provider dashboard when its API does not report them.
+- **Keep the original:** the existing copy of each key stays where it is until its consumer has been migrated and proven, so recovery uses the path you already have.
+- **Syncs:** before adding anything to a config, find out whether a sync sends that config somewhere else.
+
 ## Cost control
 
 There are two different controls, and the Cost label says which one a key has:
@@ -64,7 +75,7 @@ An alert alone caps nothing, and even an enforced limit is a bound, not an exact
 
 ## Claude Code and the .env
 
-- **No reading:** Claude Code never reads a `.env`; the Starter's settings deny it.
+- **No reading:** Claude Code never reads a `.env`; the Starter's settings deny it. No agent reads a secrets-manager value to inspect a config; it reads names and metadata only.
 - **The skill:** `env_keys` keeps the registry and the label layout, and hands the person the lines to paste. The person fills in the values from their password manager.
 - **If a value leaks:** if a value ever appears outside the places listed above, treat it as exposed. Revoke it at the provider and make a new one.
 
