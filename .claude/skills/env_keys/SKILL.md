@@ -15,6 +15,7 @@ You keep a person's keys organized without ever seeing one. You work from the ke
 - **Where a key may live:** the provider account that issued it, the person's password manager, their own core `.env`, and, for a deployed app that needs it, that host's encrypted environment settings. Copying a key along that path is normal. Anywhere else, the key is exposed.
 - **Own keys first:** use the person's own key wherever the provider allows it. A key that must be shared moves only through the password manager's sharing feature, with named people. The registry records who holds it.
 - **A deployed app has its own custody path:** distinguish a person's local key from an app credential issued in its provider project and stored only in that app host's encrypted settings. Record the responsible human, project label and payer without copying the value into a personal `.env` or another app.
+- **A secrets-manager config is a candidate custody path:** until the registry row reaches its qualification stage, keep the existing copy of each key. Work only from names and metadata, and never read a value to inspect a config.
 - **If a value is ever pasted into the chat,** say so at once. Tell the person to revoke that key at the provider and make a new one. Don't repeat the value.
 
 ## When NOT to use this skill
@@ -86,6 +87,9 @@ For a project-based provider such as Gemini, keep six facts separate in the exis
 
 A new key, a paid project, or a model-list response proves only its own link. The person or authorized app operator supplies status readbacks. This skill does not open credentials, change billing, set host secrets or send a provider request. See Google's [API-key](https://ai.google.dev/gemini-api/docs/api-key), [billing](https://ai.google.dev/gemini-api/docs/billing) and [troubleshooting](https://ai.google.dev/gemini-api/docs/troubleshooting) guides.
 
+### G-5 Map a secrets-manager config
+For a config in a secrets manager, record in the registry's secrets-manager table only: the keychain entry name that holds its access token, the project and config, the scope as read back, owner and payer, expiry, where to revoke, and the proof stage. Access level and expiry come from the provider dashboard when its API does not report them. A metadata check reads identity, config and secret names, never a value.
+
 ## EXECUTION
 
 1. **Add a key:**
@@ -109,6 +113,8 @@ A new key, a paid project, or a model-list response proves only its own link. Th
 7. **Hosted model app:** keep the project/key/payer/host/model/request map from G-4 value-free.
    - If an operator reports a maximum number of projects linked to one billing account, label that as an account association constraint, not a Gemini usage-tier spend cap or a universal project count. Ask the owner to choose among a scoped key in an already billed project, a provider quota request, a separate billing account with its own controls, or deferral. Never unlink or relink a live project here.
    - Record payment receipt, positive usable-credit readback, minimal provider-request result and full app report/QC as different states. A successful minimal request proves connectivity for that key/model at that time, not full app operation. Stop repeated attempts when an error's category is still unknown.
+
+8. **Secrets-manager config:** add or update its row from G-5. Advance the proof stage only on its own readback. Before anything is added to the config, confirm whether a sync sends it elsewhere. Keep the original copy of each key until its consumer is migrated and proven.
 
 ## Definition of done
 
@@ -137,6 +143,10 @@ A new key, a paid project, or a model-list response proves only its own link. Th
 - [ ] **D-6 - A hosted app has a value-free custody and proof map.**
   - **Example:** "App project: named, payer: named, host secret: confirmed by its operator, model config: named, positive credit: confirmed, minimal request: accepted, full app QC: pending." No identifier or value is copied into the registry.
   - **Counter-example:** "Payment succeeded, so the app works" or "the key is set, so billing is active." Each skips links that need their own readback.
+
+- [ ] **D-7 - A secrets-manager config has a names-only row with its proof stage.**
+  - **Example:** "TOKEN_ENTRY_EXAMPLE, Doppler, example-project/dev, read-only (dashboard readback), owner: account owner, expiry: none set, revoke: dashboard Access page, stage: metadata read."
+  - **Counter-example:** "Doppler set up, keys moved." It names no scope, no proof and no way back.
 
 ## QC gate
 Before the person pushes any change to this AIOS, route to `security_check` so a committed secret is caught. If a value was exposed, hand it to the person to revoke at the provider; you don't rotate keys yourself.

@@ -16,6 +16,15 @@ Every key you hold, one row each, so you always know exactly what tech you have.
 | GOOGLE_CLIENT_SECRET | Google Workspace API | Only if you connect Google Workspace through its API | | not set up |
 | GOOGLE_REFRESH_TOKEN | Google Workspace API | Only if you connect Google Workspace through its API | | not set up |
 
+## Secrets-manager configs
+
+One row per config whose access token you hold. Names and labels only. See the `.env` and keys standard for the qualification.
+
+| Token entry name | Manager | Project / config | Scope (as read back) | Owner / payer | Expiry | Revoke at | Proof stage |
+|---|---|---|---|---|---|---|---|
+
+**Proof stage:** owner-reported, metadata read, canary proven, consumer migrated, original retired.
+
 **Who holds it:**
 - **"me":** your own key, which can be revoked on its own. Use this wherever the provider allows it.
 - **"shared: name, name":** a key the account owner shares through the password manager, with exactly those people.
