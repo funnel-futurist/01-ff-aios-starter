@@ -12,8 +12,8 @@ Feeds back into: the tools-and-access part of orientation and each credential-de
 
 Recommended teaching draft, December 10, 2026.
 This expands the existing keys lesson in place.
-The Doppler route below is proposed and awaits reviewed changes to the keys standard, `env_keys` skill and key registry.
-Until those changes are adopted, follow the current [Starter keys standard](https://github.com/funnel-futurist/01-ff-aios-starter/blob/68a0f2c549e9700cfcb3279ecb10f310d4516815/00-standards/06_env_and_keys.md) and the specifically approved Keychain or encrypted host route for your task.
+The reviewed changes to the keys standard, `env_keys` skill and key registry were merged into the Starter source on December 10, 2026. That is a source change only: the Doppler route below stays a candidate custody path until its own qualification passes.
+Follow the [Starter keys standard](https://github.com/funnel-futurist/01-ff-aios-starter/blob/d04a417e13d5ee39fd447512313a1880693613d1/00-standards/06_env_and_keys.md) and the specifically approved Keychain or encrypted host route for your task.
 The synthetic exercise can be used without a Doppler account, installation or paid plan.
 
 ## 1. Start with the job the app must do
@@ -53,7 +53,7 @@ It is plain text, so a person or program that can read the file can read the cre
 The current Starter permits one personal core `.env`, excluded from Git (the system that records project changes).
 The tracked `.env.example` contains labels and empty values.
 The agent must not open, search, source or print a real `.env`, even to discover its names.
-Before creating a real `.env`, the person confirms that Git excludes it and follows the current [`env_keys` skill](https://github.com/funnel-futurist/01-ff-aios-starter/blob/68a0f2c549e9700cfcb3279ecb10f310d4516815/.claude/skills/env_keys/SKILL.md).
+Before creating a real `.env`, the person confirms that Git excludes it and follows the current [`env_keys` skill](https://github.com/funnel-futurist/01-ff-aios-starter/blob/d04a417e13d5ee39fd447512313a1880693613d1/.claude/skills/env_keys/SKILL.md).
 Use its person-run presence check for real local credentials.
 
 For the made-up tool, the shareable example is:
@@ -75,8 +75,8 @@ Use its approved encrypted host setting rather than copying the app key into eac
 ## 3. Know what each store does
 
 Custody means where a credential is held and who can retrieve it.
-The [current Starter standard](https://github.com/funnel-futurist/01-ff-aios-starter/blob/68a0f2c549e9700cfcb3279ecb10f310d4516815/00-standards/06_env_and_keys.md) remains the authority for the existing allowed stores.
-The following table explains the proposed addition without authorizing a move.
+The [current Starter standard](https://github.com/funnel-futurist/01-ff-aios-starter/blob/d04a417e13d5ee39fd447512313a1880693613d1/00-standards/06_env_and_keys.md) remains the authority for the existing allowed stores.
+The following table explains the candidate addition the standard now describes, without authorizing a move.
 
 | Place | Its job | What the learner records |
 |---|---|---|
@@ -243,7 +243,7 @@ No client secret value belongs in a repository file, issue, Typeform, ClickUp ta
 Who pays, who holds the credential, which provider project owns it and which host uses it are separate questions.
 Use personal keys for personal work where the provider permits them, and dedicated credentials for apps.
 Named sharing through the approved password manager remains the current route when separate credentials are unavailable.
-Record the holder roles in the local instance's key registry, which follows the [Starter template](https://github.com/funnel-futurist/01-ff-aios-starter/blob/68a0f2c549e9700cfcb3279ecb10f310d4516815/00_AIOS/systems/key_registry.md) and contains names and statuses only.
+Record the holder roles in the local instance's key registry, which follows the [Starter template](https://github.com/funnel-futurist/01-ff-aios-starter/blob/d04a417e13d5ee39fd447512313a1880693613d1/00_AIOS/systems/key_registry.md) and contains names and statuses only.
 
 An alert tells you spending crossed an amount; calls can continue.
 An enforced limit is a provider control intended to reject further usage at its recorded boundary.
@@ -409,12 +409,12 @@ No provider request is needed to answer it.
 | Stage | Evidence needed | Next actor |
 |---|---|---|
 | Teaching draft prepared | Complete lesson and checked synthetic exercise | Independent lesson reviewer |
-| Custody proposal reviewed | Exact standard, skill and registry amendments approved together | Standards owner |
+| Custody source merged | Exact standard, skill and registry amendments approved and merged together | Standards owner |
 | Configuration qualified | Actual scope, permission, expiry and process metadata | Technical and custody owners |
 | Runtime received | Exact approved consumer, success and denied-access receipts, safe logs and spend boundary | Consumer owner |
 | Sync received, if applicable | Selected source/target, collision and deletion checks, actual target result | Integration owner |
 | Installation accepted | Its own complete operational receiving evidence | Client or accountable acceptance owner |
 
-The current lesson packet prepares the first stage and reports its actual local checks separately.
-Actual token, config, runtime, sync and independent learner acceptance remain pending their own evidence.
+The teaching draft and the custody source change have reached their stages as source only.
+Configuration access and expiry, runtime, the synthetic canary, sync, consumer migration, retirement and independent learner acceptance remain pending their own evidence.
 Take the next action for the stage you can prove, using the existing onboarding task and approved custody path.
