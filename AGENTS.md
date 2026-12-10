@@ -35,7 +35,7 @@ Before asking a new person (founder or operator) to make a workflow decision, ex
 
 This private repository is the company's AIOS instance. Company-specific delegation, commercial systems, Attention work and recurring-job configuration live in its domain folders. Use existing external stores only where an actual deployment or data-access boundary requires them.
 
-FF's five reusable brains belong in the planned Evergreen repository. For a method task, read `00_AIOS/routing.md`, then the [Evergreen contract](docs/architecture/evergreen_aios.md) and the company-owned `00_AIOS/evergreen.json`. That reference starts unverified. Confirm the actual source and read access, resolve the method to an exact commit and record its revision with the private output. Use only the company's permitted inputs. Do not send them to shared intelligence.
+FF's six reusable domains (Copy, Creation, AI-Augmented Team, Profit, Attention and Development) live in the Evergreen repository. For a method task, read `00_AIOS/routing.md`, then the [Evergreen contract](docs/architecture/evergreen_aios.md) and the company-owned `00_AIOS/evergreen.json`. That reference starts unverified. Confirm the actual source and read access, resolve the method to an exact commit and record its revision with the private output. Use only the company's permitted inputs. Do not send them to shared intelligence.
 
 Read access to Evergreen does not grant write access. Do not set up the deprecated hosted Core or create another instance repository to finish ordinary company work. When the source cannot be read, report the missing method and keep working on independent tasks; never label an old or unread method current. Secrets stay outside committed context.
 
@@ -44,6 +44,7 @@ Use the customer journey for the business handoffs and the operator journey for 
 ## Your workspace
 Seven domain folders, the same in every company's instance (`00_AIOS/routing.md` says which one takes which request):
 `00_AIOS/` who we are (`company/` holds your Foundational 6), routing, decisions and the review queue · `01_Creation/` brand, the one asset library, preferences, finished outputs · `02_Team_Ops/` people, roles, projects, onboarding, routines · `03_RevOps/` site, funnels, CRM, automations, sales, customer journey, audits, reports, records · `04_Attention/` content, campaigns, publishing, accounts, performance · `05_Jobs/` recurring jobs · `99_Archive/`.
+This layout follows ICM (Interpretable Context Methodology), the structural standard: this entry file, then `00_AIOS/routing.md`, then the README of the one domain folder the task belongs to, then only the files that README or the method names. Load in that order and stop when you have what the task needs. Each domain folder's README says what belongs there and where its outputs go; when placement is uncertain, follow the folder map here rather than inventing a new folder.
 Setup is in `SETUP.md`. File naming: lowercase, underscores, no spaces (`taxonomy_rules.md`).
 
 ## Your skills
