@@ -409,7 +409,8 @@ def _repo_owned(target, rel):
     return util.is_tracked(target, rel) or util.in_head(target, rel)
 
 
-_JOURNAL_OPS = ("upgrade", "rollback", "adopt-existing", "adopt-undo")
+_JOURNAL_OPS = ("upgrade", "rollback", "adopt-existing", "adopt-undo",
+                "ownership-release", "ownership-release-undo")
 
 
 def _journal_problems(journal):
@@ -422,7 +423,7 @@ def _journal_problems(journal):
     out = []
     if "phase" in journal and not isinstance(journal["phase"], str):
         out.append("phase isn't text")
-    if op == "upgrade" or (op == "rollback" and journal.get("phase") != "complete"):  # the ones that read it
+    if op in ("upgrade", "ownership-release", "ownership-release-undo") or (op == "rollback" and journal.get("phase") != "complete"):  # the ones that read it
         backup = journal.get("backup")
         if not (isinstance(backup, str) and util.safe_relpath(backup)
                 and backup.replace(os.sep, "/").startswith(BACKUP_DIR.replace(os.sep, "/") + "/")):
@@ -444,6 +445,18 @@ def _journal_problems(journal):
             out.append("adoption is missing")
         if journal.get("pending") is not None and not isinstance(journal["pending"], dict):
             out.append("pending has the wrong shape")
+    if op in ("ownership-release", "ownership-release-undo"):
+        for key in ("record_before", "record_after"):
+            if not isinstance(journal.get(key), str) or not re.fullmatch(r"[0-9a-f]{64}", journal[key]):
+                out.append("%s isn't a SHA256" % key)
+        note = journal.get("state_before")
+        if note is not None and (not isinstance(note, str) or not re.fullmatch(r"[0-9a-f]{64}", note)):
+            out.append("state_before isn't a SHA256 or null")
+        released = journal.get("released")
+        if not (isinstance(released, list) and released and
+                all(isinstance(p, str) and util.safe_relpath(p) for p in released) and
+                len(set(released)) == len(released)):
+            out.append("released isn't a nonempty unique list of safe paths")
     if op == "adopt-undo" and journal.get("phase") not in ("undoing", "complete"):
         out.append("phase isn't undoing or complete")
     return out
@@ -1746,6 +1759,189 @@ def _upgrade_preflight(target, manifest, source_repo, aios_lookup=None):
     return record, current_version, min_from, creds, files, old_managed, old_seeded, manifest
 
 
+def ownership_release_plan(target, manifest, source_repo, aios_lookup=None):
+    """Prepare a monotone ownership handoff at the SAME installed release; write nothing.
+
+    The committed plan may only change adopted paths to instance_owned. The old
+    record is checked against its release before any claim is removed. Only the
+    proposed remaining managed set is required to have installer provenance: the
+    released paths will never be written/deleted by this operation or a later upgrade.
+    """
+    record = load_record(target)
+    if record.get("package") != release_mod.PACKAGE or "adoption" not in record:
+        raise Refusal(EXIT_STATE, "ownership release requires an existing Starter adoption")
+    if load_journal(target):
+        raise Refusal(EXIT_STATE, "an operation is unfinished; receive it and use rollback first")
+    _require_state_folder(target)
+    _check_state(target)
+    release_mod.require_consumable(manifest, source_repo, aios_lookup)
+    rel = record.get("release") or {}
+    if (manifest.get("release_id") != rel.get("release_id") or
+            manifest.get("created_from", {}).get("git_rev") != rel.get("git_rev")):
+        raise Refusal(EXIT_PACKAGE, "ownership release uses the installed release, not an upgrade")
+    lineage = _lineage_problem(target, record)
+    if lineage:
+        raise Refusal(EXIT_STATE, lineage[0], lineage[1])
+    pinned, shipped = _pinned_release(record, source_repo)
+    pinned += _seed_line_problems(record, source_repo) + _dropped_seed_lines(target, record)
+    if pinned or shipped is None:
+        raise Refusal(EXIT_VERIFY, "the original record does not match its pinned release", pinned)
+    plan_rel = record["adoption"]["plan"]
+    plan, plan_sha = load_adoption_plan(target, plan_rel)
+    committed = util.git(target, ["show", "HEAD:" + plan_rel], binary=True, check=False)
+    with open(os.path.join(target, plan_rel), "rb") as fh:
+        plan_bytes = fh.read()
+    if (util.head_spellings(target, plan_rel) != [plan_rel] or
+            not committed or committed != plan_bytes):
+        raise Refusal(EXIT_STATE, "commit the exact adoption plan before releasing ownership")
+    classes, problems = classify_adoption(plan, set(shipped))
+    old_classes, old_problems = classify_adoption(record["adoption"], set(shipped))
+    listed = {e["path"] for e in record.get("managed") or []}
+    released = sorted(p for p in shipped if old_classes.get(p) == "adopt"
+                      and classes.get(p) == "instance_owned" and p in listed)
+    changed = {p for p in shipped if old_classes.get(p) != classes.get(p)}
+    if problems or old_problems or not released or changed != set(released):
+        raise Refusal(EXIT_STATE, "only existing adopted managed paths may become instance_owned",
+                      problems + old_problems + sorted(changed - set(released)))
+    for path in released:
+        full = os.path.join(target, path)
+        if (not util.safe_relpath(path) or _linked_paths(target, [path]) or
+                os.path.islink(full) or not os.path.isfile(full) or
+                util.head_spellings(target, path) != [path] or
+                os.lstat(full).st_mode & 0o7000):
+            raise Refusal(EXIT_STATE, "released paths must be committed regular instance files", [path])
+    if util.worktree_dirty(target):
+        raise Refusal(EXIT_STATE, "commit the instance changes and ownership plan first")
+    record_rel = os.path.relpath(install_record_path(target), target).replace(os.sep, "/")
+    metadata_paths = [install_record_path(target), os.path.join(target, STATE_PATH)]
+    if _EXEC_BITS and any(os.path.lexists(p) and stat.S_IMODE(os.lstat(p).st_mode) != 0o644 for p in metadata_paths):
+        raise Refusal(EXIT_STATE, "ownership release preserves the installer's ordinary metadata mode; unexpected mode refused")
+    with open(install_record_path(target), "rb") as fh:
+        record_bytes = fh.read()
+    if util.git(target, ["show", "HEAD:" + record_rel], binary=True, check=False) != record_bytes:
+        raise Refusal(EXIT_STATE, "the original install record must be committed unchanged")
+    proposed = dict(record)
+    proposed.pop(RECORD_SEAL, None)  # not a claim that the original adoption wrote this record
+    proposed["managed"] = [e for e in record["managed"] if e["path"] not in released]
+    proposed["adoption"] = dict(record["adoption"], plan_sha256=plan_sha,
+                                **{key: plan[key] for key in ADOPTION_CLASSES})
+    problems, summary = verify(target, proposed, source_repo)
+    if problems:
+        raise Refusal(EXIT_VERIFY, "remaining managed files still need repair", problems)
+    return proposed, released, summary
+
+
+def release_ownership(target, manifest, source_repo, aios_lookup=None):
+    """Apply the reviewed plan to metadata only, under the normal instance lock."""
+    with _Lock(target, "ownership-release"):
+        proposed, released, _summary = ownership_release_plan(target, manifest, source_repo, aios_lookup)
+        record_path = install_record_path(target)
+        with open(record_path, "rb") as fh:
+            before = fh.read()
+        state_path = os.path.join(target, STATE_PATH)
+        state_before = None
+        if os.path.isfile(state_path):
+            with open(state_path, "rb") as fh:
+                state_before = fh.read()
+        if state_before is not None:
+            state = json.loads(state_before.decode("utf-8"))
+            if set(state) != {"schema", "record_sha256"} or state.get("schema") != "ff-aios-starter/state@1":
+                raise Refusal(EXIT_STATE, "the original operation note has an unknown shape")
+        txn = "%s-ownership-release-%s" % (util.now_iso().replace(":", "").replace("-", ""), os.urandom(3).hex())
+        root = os.path.join(target, BACKUP_DIR, txn)
+        _require_state_folder(target)  # guard the metadata snapshot before its first write
+        os.makedirs(os.path.dirname(root), exist_ok=True)
+        os.mkdir(root, 0o700)
+        backup = os.path.relpath(root, target).replace(os.sep, "/")
+        util.write_bytes(os.path.join(root, "install.json"), before)
+        if state_before is not None:
+            util.write_bytes(os.path.join(root, "state-before.json"), state_before)
+        proposed["previous"] = {"backup": backup, "version": proposed["release"]["version"],
+                                "release_id": proposed["release"]["release_id"],
+                                "operation": "ownership-release"}
+        after = _record_bytes(proposed)
+        util.write_bytes(os.path.join(root, "after.json"), after)
+        receipt = {"operation": "ownership-release", "backup": backup,
+                   "record_before": sha256_bytes(before), "record_after": sha256_bytes(after),
+                   "state_before": sha256_bytes(state_before) if state_before is not None else None,
+                   "released": released}
+        util.write_json(os.path.join(root, "ownership.json"), receipt)
+        util.write_json(journal_path(target), dict(receipt, op="ownership-release"))
+        util.fault("ownership.after_journal")
+        with open(record_path, "rb") as fh:
+            unchanged = fh.read() == before
+        if not unchanged:
+            raise Refusal(EXIT_STATE, "the record changed during ownership release; journal retained")
+        util.write_bytes(record_path, after)
+        util.fault("ownership.after_record")
+        problems, _summary = verify(target, proposed, source_repo)
+        with open(record_path, "rb") as fh:
+            exact_after = fh.read() == after
+        if problems or not exact_after:
+            raise Refusal(EXIT_VERIFY, "ownership release changed during readback; journal retained", problems)
+        _write_state(target)  # a NEW operation note, never invented historical provenance
+        util.fault("ownership.after_state")
+        os.remove(journal_path(target))
+        return proposed, released
+
+
+def _undo_ownership_release(target, backup, interrupted=False, journal=None):
+    """Restore only the original record/note; never read or overwrite company files.
+
+    The plan is company-owned and stays as found, just as for an adopted upgrade.
+    This restores the exact pre-transition metadata, not a claim that old drift is repaired.
+    """
+    _require_state_folder(target)
+    _require_trusted_snapshot(target, backup, ())
+    root = os.path.join(target, backup)
+    for name in ("ownership.json", "install.json", "after.json", "state-before.json"):
+        full = os.path.join(root, name)
+        if os.path.islink(full) or (os.path.lexists(full) and not os.path.isfile(full)):
+            raise Refusal(EXIT_STATE, "ownership recovery metadata is not a regular file")
+    receipt = util.read_json(os.path.join(root, "ownership.json"))
+    with open(os.path.join(root, "install.json"), "rb") as fh:
+        before = fh.read()
+    with open(os.path.join(root, "after.json"), "rb") as fh:
+        after = fh.read()
+    if _journal_problems(dict(receipt, op="ownership-release")) or (
+            journal is not None and {k: v for k, v in journal.items() if k != "op"} != receipt):
+        raise Refusal(EXIT_STATE, "ownership recovery receipt and journal do not agree")
+    if (receipt.get("operation") != "ownership-release" or receipt.get("backup") != backup or
+            receipt.get("record_before") != sha256_bytes(before) or receipt.get("record_after") != sha256_bytes(after)):
+        raise Refusal(EXIT_STATE, "ownership recovery does not match its original receipt")
+    record_path = install_record_path(target)
+    if os.path.islink(record_path) or _linked_paths(target, [INSTALL_PATH.replace(os.sep, "/")]):
+        raise Refusal(EXIT_STATE, "the current record is reached through a link")
+    with open(record_path, "rb") as fh:
+        now = fh.read()
+    if now not in ((before, after) if interrupted else (after,)):
+        raise Refusal(EXIT_STATE, "the record changed after ownership release; nothing restored")
+    old_state = None
+    if receipt.get("state_before") is not None:
+        with open(os.path.join(root, "state-before.json"), "rb") as fh:
+            old_state = fh.read()
+        if sha256_bytes(old_state) != receipt["state_before"]:
+            raise Refusal(EXIT_STATE, "the original operation note changed in recovery")
+    state_path = os.path.join(target, STATE_PATH)
+    if os.path.isfile(state_path):
+        state = util.read_json(state_path)
+        if (set(state) != {"schema", "record_sha256"} or state.get("schema") != "ff-aios-starter/state@1" or
+                state.get("record_sha256") not in (sha256_bytes(before), sha256_bytes(after))):
+            raise Refusal(EXIT_STATE, "another operation owns the current note; nothing restored")
+    util.write_json(journal_path(target), dict(receipt, op="ownership-release-undo"))
+    util.write_bytes(record_path, before)
+    util.fault("ownership.undo_after_record")
+    if old_state is None:
+        if os.path.isfile(state_path):
+            os.remove(state_path)
+    else:
+        util.write_bytes(state_path, old_state)
+    os.remove(journal_path(target))
+    prior = json.loads(before.decode("utf-8"))
+    return prior, {"release_id": prior["release"]["release_id"], "version": prior["release"]["version"],
+                   "metadata_only": True}, "restored pre-ownership-release metadata; company files and plan unchanged; prior drift may remain"
+
+
 def _to_drop(old_managed, files, manifest):
     """Managed files an upgrade removes because the new release stopped shipping them. On an
     adopted instance, only those its plan still adopts: one the plan now calls the instance's, or
@@ -2518,6 +2714,11 @@ def _rollback_locked(target, journal):
                                   ".aios/backups/ and run verify"],
                 )
             current = None
+
+    if journal and journal.get("op") in ("ownership-release", "ownership-release-undo"):
+        return _undo_ownership_release(target, journal["backup"], interrupted=True, journal=journal)
+    if not journal and current and (current.get("previous") or {}).get("operation") == "ownership-release":
+        return _undo_ownership_release(target, current["previous"]["backup"])
 
     if journal and journal.get("op") == "rollback":
         return _finish_rollback(target, journal, resumed=True)

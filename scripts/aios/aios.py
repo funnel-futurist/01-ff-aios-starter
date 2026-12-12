@@ -237,7 +237,26 @@ def cmd_adopt(args):
     if policy is None:
         raise Refusal(util.EXIT_ROLE, "the release ships no %s, so no role can be checked"
                       % roles.POLICY_PATH)
+    if args.release_ownership:
+        if not args.existing or args.plan or config != orgconfig.load(target):
+            raise Refusal(util.EXIT_STATE, "ownership release needs --existing, the current config and canonical plan")
     login, role = roles.require_lifecycle(policy, config, "adopt")
+
+    if args.release_ownership:
+        if args.dry_run:
+            _record, paths, _summary = install_mod.ownership_release_plan(
+                target, manifest, repo, _aios_lookup_from(args.aios_releases))
+            _say("dry run: ownership release only; nothing written")
+        else:
+            _record, paths = install_mod.release_ownership(
+                target, manifest, repo, _aios_lookup_from(args.aios_releases))
+            _say("released ownership; same release, no company file written")
+        for path in paths:
+            _say("  instance_owned: " + path)
+        _say("  by: %s (%s); no install, upgrade or access grant" % (login, role))
+        return EXIT_OK
+    if args.dry_run:
+        raise Refusal(util.EXIT_STATE, "adopt --dry-run is only for --release-ownership")
 
     if args.plan and not args.existing:
         raise Refusal(util.EXIT_STATE, "--plan is for --existing: a plain adopt pins a workspace that "
@@ -454,8 +473,11 @@ def cmd_rollback(args):
                                             "the adoption is undone; this is the instance it was before"))
         return EXIT_OK
     _say("  release:  %s (%s)" % (summary["release_id"], summary["version"]))
-    _say("  managed:  %d/%d files re-hashed from disk"
-         % (summary["managed_checked"], summary["managed_total"]))
+    if summary.get("metadata_only"):
+        _say("  metadata only: exact prior record/note restored; release verification NOT performed")
+    else:
+        _say("  managed:  %d/%d files re-hashed from disk"
+             % (summary["managed_checked"], summary["managed_total"]))
     return EXIT_OK
 
 
@@ -947,6 +969,9 @@ def build_parser():
                          "every path classified by the instance's own plan (3.1)")
     ad.add_argument("--plan", help="the instance's adoption plan, a path inside the target "
                                    "(default .aios/adoption.json); with --existing")
+    ad.add_argument("--release-ownership", action="store_true",
+                    help="same-version metadata-only release of committed adopted paths to instance_owned")
+    ad.add_argument("--dry-run", action="store_true", help="prepare ownership release without writing")
     ad.set_defaults(func=cmd_adopt)
 
     ve = sub.add_parser("verify", help="readback the workspace against its release")

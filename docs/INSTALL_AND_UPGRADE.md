@@ -795,3 +795,39 @@ compare. Tags from before 3.9.0 were made with the old step and pass the plain c
 `00_AIOS/routing.md` and production output READMEs remain seeds. A new install gets their release bytes; an upgrade preserves existing client edits and adds only missing, never-before-seeded paths. Deleted client seeds are not resurrected. The imported managed guide links the two new output instructions without changing existing company indexes. If an existing category index lacks those links, report that exact company-owned route gap for its normal review; do not overwrite it. A deleted seed is not recreated.
 
 No existing approved release record or tag is changed. Build and review a new pinned draft with the existing release tool, obtain its normal approval, then use the existing guarded upgrade. A local fixture test is not an approved client upgrade or shared-method entitlement.
+
+
+## Proposed same-version ownership release (not a released installation path)
+
+This source candidate adds `adopt --existing --release-ownership` for an existing
+adoption whose committed plan explicitly transfers some currently adopted managed
+paths to `instance_owned`. It changes only installer metadata at the same approved
+installed release. It never writes, deletes or moves those company files. It accepts
+no additions to adoption, no exclusions instead of ownership, no release/version
+change and no new access or credential configuration. Ordinary upgrade/verify
+guards are unchanged. This is not an approved3.9 upgrade or a new release.
+
+First prepare the exact plan through the existing protected source-review route;
+keep every current company edit and the original record. Use the installed release's
+manifest and current config; the existing founder/adopt role guard still applies.
+After independent source/plan qualification and authorization, the dry run is:
+
+```text
+python3 scripts/aios/aios.py adopt --existing --release-ownership --dry-run \
+  --release releases/INSTALLED-RELEASE.json --target EXISTING-INSTANCE \
+  --config CURRENT-INSTANCE-CONFIG.json --repo TRUSTED-STARTER
+```
+
+These are placeholders, not a runnable grant. A separately selected actual operation
+removes only `--dry-run`; preserve its exact original-home outcome. It records old/new
+metadata and any existing local state note before the record write. It does not seal
+old claims as historical truth or copy a note from another installation. The new
+operation note vouches only for the new, independently verified remaining managed set.
+
+On interruption, do not retry the mutation. The existing `rollback` restores only
+the exact pre-transition record and original note presence/bytes, preserving every
+company file and the plan as found. It reports metadata restoration, NOT a clean old
+release: pre-existing drift and the changed plan may remain. Restore a previous plan
+only through the existing reviewed company Git route when that is the intended result.
+Keep this metadata operation separate from a later approved-release upgrade and its
+normal permissions/recovery. No client entitlement, native hook or provider proof follows.
