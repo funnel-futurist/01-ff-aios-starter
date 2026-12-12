@@ -1759,7 +1759,7 @@ def _upgrade_preflight(target, manifest, source_repo, aios_lookup=None):
     return record, current_version, min_from, creds, files, old_managed, old_seeded, manifest
 
 
-def ownership_release_plan(target, manifest, source_repo):
+def ownership_release_plan(target, manifest, source_repo, aios_lookup=None):
     """Prepare a monotone ownership handoff at the SAME installed release; write nothing.
 
     The committed plan may only change adopted paths to instance_owned. The old
@@ -1774,7 +1774,7 @@ def ownership_release_plan(target, manifest, source_repo):
         raise Refusal(EXIT_STATE, "an operation is unfinished; receive it and use rollback first")
     _require_state_folder(target)
     _check_state(target)
-    release_mod.require_consumable(manifest, source_repo)
+    release_mod.require_consumable(manifest, source_repo, aios_lookup)
     rel = record.get("release") or {}
     if (manifest.get("release_id") != rel.get("release_id") or
             manifest.get("created_from", {}).get("git_rev") != rel.get("git_rev")):
@@ -1831,10 +1831,10 @@ def ownership_release_plan(target, manifest, source_repo):
     return proposed, released, summary
 
 
-def release_ownership(target, manifest, source_repo):
+def release_ownership(target, manifest, source_repo, aios_lookup=None):
     """Apply the reviewed plan to metadata only, under the normal instance lock."""
     with _Lock(target, "ownership-release"):
-        proposed, released, _summary = ownership_release_plan(target, manifest, source_repo)
+        proposed, released, _summary = ownership_release_plan(target, manifest, source_repo, aios_lookup)
         record_path = install_record_path(target)
         with open(record_path, "rb") as fh:
             before = fh.read()
@@ -1849,6 +1849,7 @@ def release_ownership(target, manifest, source_repo):
                 raise Refusal(EXIT_STATE, "the original operation note has an unknown shape")
         txn = "%s-ownership-release-%s" % (util.now_iso().replace(":", "").replace("-", ""), os.urandom(3).hex())
         root = os.path.join(target, BACKUP_DIR, txn)
+        _require_state_folder(target)  # guard the metadata snapshot before its first write
         os.makedirs(os.path.dirname(root), exist_ok=True)
         os.mkdir(root, 0o700)
         backup = os.path.relpath(root, target).replace(os.sep, "/")

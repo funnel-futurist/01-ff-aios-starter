@@ -532,6 +532,53 @@ class OwnershipRelease(Existing):
         util.write_json(receipt, bad)
         self.refuses_unchanged(install_mod.rollback, t, self.source)
 
+    def test_cli_catalogue_reaches_ownership_plan_and_application(self):
+        self.be("acme-founder")
+        dependency = {"release_id": "aios-fixture-catalog-1", "status": "approved"}
+        self.v["consumes"]["aios_release"] = dependency["release_id"]
+        write(self.source, "releases/%s.json" % self.v["release_id"], json.dumps(self.v, indent=2))
+        run_git(self.source, "add", "-A")
+        run_git(self.source, "commit", "-qm", "fixture approved dependency")
+        catalogue = self.write_json("catalogue.json", dependency)
+        cfg = self.write_json("config.json", harness.config())
+        rel = self.write_json("release.json", self.v)
+        args = ["adopt", "--existing", "--target", self.target, "--config", cfg,
+                "--release", rel, "--repo", self.source]
+        code, out, err = self.cli(*(args + ["--aios-releases", catalogue]))
+        self.assertEqual(code, 0, out + err)
+        self.commit("ordinary adoption with supplied approved dependency")
+        plan = json.loads(json.dumps(PLAN))
+        plan["adopt"].remove("START_HERE.md")
+        plan["instance_owned"].append("START_HERE.md")
+        self.write_plan(plan)
+        write(self.target, "START_HERE.md", "intentional fixture company text\n")
+        self.commit("explicit same-release ownership handoff")
+        before = snapshot(self.target)
+        for flags in (["--dry-run"], []):
+            for bad, message in ((None, "no AIOS release catalogue was supplied"),
+                                 ({"release_id": "a-different-release", "status": "approved"}, "not found"),
+                                 (dict(dependency, status="proposed"), "only consume an approved")):
+                with self.subTest(flags=flags, catalogue=bad):
+                    supplied = []
+                    if bad is not None:
+                        util.write_json(catalogue, bad)
+                        supplied = ["--aios-releases", catalogue]
+                    code, out, err = self.cli(*(args + ["--release-ownership"] + flags + supplied))
+                    self.assertEqual(code, util.EXIT_PACKAGE, out + err)
+                    self.assertIn(message, err)
+                    self.assertEqual(diff(before, snapshot(self.target)), [])
+        util.write_json(catalogue, dependency)
+        code, out, err = self.cli(*(args + ["--release-ownership", "--dry-run", "--aios-releases", catalogue]))
+        self.assertEqual(code, 0, out + err)
+        self.assertIn("instance_owned: START_HERE.md", out)
+        self.assertEqual(diff(before, snapshot(self.target)), [])
+        code, out, err = self.cli(*(args + ["--release-ownership", "--aios-releases", catalogue]))
+        self.assertEqual(code, 0, out + err)
+        record = install_mod.load_record(self.target)
+        self.assertEqual(record["release"]["release_id"], self.v["release_id"])
+        self.assertNotIn("START_HERE.md", [e["path"] for e in record["managed"]])
+        self.assertEqual(Path(self.target, "START_HERE.md").read_text(), "intentional fixture company text\n")
+
     def test_operator_cannot_use_new_mode_or_spoof_current_config(self):
         self.prepared()
         self.be("acme-va")
@@ -4672,8 +4719,10 @@ class SubmoduleSweep(Existing):
 
     READ_ONLY = {"install_record_path", "load_record", "journal_path", "load_journal", "verify", "require_verified",
                  "state_fingerprint", "founder_review_notice", "drift_recipe", "load_adoption_plan",
-                 "classify_adoption", "adopted_view", "ownership_paths", "ownership_review_notice"}
-    SWEPT = {"install", "adopt", "adopt_existing", "upgrade", "upgrade_plan", "rollback", "clear_dead_lock"}
+                 "classify_adoption", "adopted_view", "ownership_paths", "ownership_review_notice",
+                 "ownership_release_plan"}
+    SWEPT = {"install", "adopt", "adopt_existing", "upgrade", "upgrade_plan", "rollback", "clear_dead_lock",
+             "release_ownership"}
 
     def test_every_public_operation_is_swept_or_only_reads(self):
         import inspect
@@ -4736,6 +4785,50 @@ class SubmoduleSweep(Existing):
         with _Writes(base) as writes:  # its dry run writes nothing at all (it has no folder move to probe for)
             install_mod.upgrade_plan(base, v31, self.source)
         self.assertEqual((writes.files, writes.dirs), (set(), set()))
+
+    def ownership_base(self, name="ownership-base", keep_note=False):
+        base = self.adopted_base(name)
+        if not keep_note:
+            os.remove(os.path.join(base, install_mod.STATE_PATH))
+        plan = json.loads(json.dumps(PLAN))
+        plan["adopt"].remove("START_HERE.md")
+        plan["instance_owned"].append("START_HERE.md")
+        write(base, ".aios/adoption.json", json.dumps(plan, indent=2))
+        write(base, "START_HERE.md", "intentional instance wording\n")
+        run_git(base, "add", "-A")
+        run_git(base, "commit", "-qm", "explicit same-release ownership handoff")
+        return base
+
+    def test_ownership_release_and_its_readonly_plan(self):
+        base = self.ownership_base()
+        with _Writes(base) as writes:
+            _record, paths, _summary = install_mod.ownership_release_plan(base, self.v, self.source)
+        self.assertEqual(paths, ["START_HERE.md"])
+        self.assertEqual((writes.files, writes.dirs), (set(), set()))
+        folders = _sweep(self, base, lambda r: install_mod.release_ownership(r, self.v, self.source))
+        self.assertIn(".aios/backups", folders)
+        self.assertIn(".aios/backups/state", folders)
+
+    def test_rollback_of_an_ownership_release_with_and_without_prior_note(self):
+        for keep_note in (False, True):
+            with self.subTest(keep_note=keep_note):
+                base = self.ownership_base("ownership-undo-%s" % keep_note, keep_note)
+                install_mod.release_ownership(base, self.v, self.source)
+                _sweep(self, base, lambda r: install_mod.rollback(r, self.source))
+
+    def test_recovering_a_killed_ownership_release(self):
+        cfg, rel = self.write_json("org.json", harness.config()), self.write_json("release.json", self.v)
+        self.recovery(_crashed(self, self.ownership_base(), "killed-ownership",
+                               ["adopt", "--existing", "--release-ownership", "--target", "@T@",
+                                "--config", cfg, "--release", rel, "--repo", self.source],
+                               "ownership.after_record"))
+
+    def test_finishing_a_killed_ownership_undo(self):
+        base = self.ownership_base(keep_note=True)
+        install_mod.release_ownership(base, self.v, self.source)
+        self.recovery(_crashed(self, base, "killed-ownership-undo",
+                               ["rollback", "--target", "@T@", "--repo", self.source],
+                               "ownership.undo_after_record"))
 
     def test_rollback_undoing_an_adoption(self):
         _sweep(self, self.adopted_base(), lambda r: install_mod.rollback(r, self.source))

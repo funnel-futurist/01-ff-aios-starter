@@ -352,6 +352,8 @@ WRITES = {
     'install:_rollback_locked': {'layout.reverse': 1, 'os.remove': 1, 'util.write_json': 1},
     'install:_sweep_temporaries': {'os.remove': 1},
     'install:_undo_adoption': {'os.remove': 3, 'os.rmdir': 2},
+    'install:_undo_ownership_release': {'util.write_json': 1, 'util.write_bytes': 2, 'os.remove': 2},
+    'install:release_ownership': {'os.makedirs': 1, 'os.mkdir': 1, 'util.write_bytes': 4, 'util.write_json': 2, 'os.remove': 1},
     'install:_upgrade_locked': {'layout.apply': 1, 'layout.remove_emptied': 1, 'layout.reverse': 1, 'os.remove': 3, 'util.write_file': 2, 'util.write_json': 6},
     'install:_write_state': {'util.ensure_parent': 1, 'util.write_json': 1},
     'install:adopt': {'util.write_json': 2},
@@ -429,6 +431,9 @@ TABLE = {
     "install:_undo_adoption": ("callers", None),
     "install:_upgrade_locked": ("own", "_upgrade_preflight"),
     "install:_write_state": ("own", "_require_state_folder"),
+    # Metadata-only snapshot/record/journal/note writes; both are exercised by the runtime sweep.
+    "install:release_ownership": ("own", "_require_state_folder"),
+    "install:_undo_ownership_release": ("own", "_require_state_folder"),
     "install:adopt": ("own", "_linked_paths"),
     "install:install": ("own", "_linked_paths"),
     "layout:_link_move": ("primitive", None),

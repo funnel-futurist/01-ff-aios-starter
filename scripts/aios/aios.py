@@ -244,10 +244,12 @@ def cmd_adopt(args):
 
     if args.release_ownership:
         if args.dry_run:
-            _record, paths, _summary = install_mod.ownership_release_plan(target, manifest, repo)
+            _record, paths, _summary = install_mod.ownership_release_plan(
+                target, manifest, repo, _aios_lookup_from(args.aios_releases))
             _say("dry run: ownership release only; nothing written")
         else:
-            _record, paths = install_mod.release_ownership(target, manifest, repo)
+            _record, paths = install_mod.release_ownership(
+                target, manifest, repo, _aios_lookup_from(args.aios_releases))
             _say("released ownership; same release, no company file written")
         for path in paths:
             _say("  instance_owned: " + path)
