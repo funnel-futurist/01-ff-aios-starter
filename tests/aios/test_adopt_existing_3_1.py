@@ -13,6 +13,7 @@ import shutil
 import subprocess
 import sys
 import unittest
+from pathlib import Path
 
 import harness
 from harness import Sandbox, run_git, write
@@ -402,6 +403,151 @@ class LaneReviewers(Sandbox):
                 self.policy["founder_lane_reviewers"] = bad
                 results = self.check()
                 self.assertTrue(results and all(st == "FAIL" for st, _d in results), results)
+
+
+class OwnershipRelease(Existing):
+    """Affected offline contract: imported ownership can be relinquished, never widened."""
+
+    def prepared(self):
+        t = self.target
+        # Import a real second Git addition without editing/resealing any record.
+        run_git(t, "checkout", "-q", "-b", "imported")
+        write(t, "START_HERE.md", "# start here\nthe two commands.\n")
+        self.commit("an imported copy existed independently")
+        run_git(t, "checkout", "-q", "main")
+        self.adopt()
+        self.commit("actual installer adoption")
+        run_git(t, "merge", "-q", "--no-ff", "-m", "import existing history", "imported")
+        self.forget_state()
+        self.assertTrue(install_mod._adopted_ownership_problems(t, install_mod.load_record(t), use_note=False))
+        plan = json.loads(json.dumps(PLAN))
+        plan["adopt"].remove("START_HERE.md")
+        plan["instance_owned"].append("START_HERE.md")
+        self.write_plan(plan)
+        write(t, "START_HERE.md", "# intentional company wording\n")
+        self.commit("reviewed intent: our existing file belongs to us")
+        return plan
+
+    def test_releases_imported_edited_file_then_normal_upgrade_keeps_it(self):
+        self.prepared()
+        t = self.target
+        before = Path(install_mod.install_record_path(t)).read_bytes()
+        # Concrete old-route failure; not AttributeError or a mock-only predicate.
+        rev = harness.bump_source(self.source, {"START_HERE.md": "# newer template\n"}, "3.1")
+        newer = harness.approve(harness.build_manifest(self.source, rev, "3.1.0"))
+        self.refuses_unchanged(install_mod.upgrade_plan, t, newer, self.source)
+        proposed, paths, _ = install_mod.ownership_release_plan(t, self.v, self.source)
+        self.assertEqual(paths, ["START_HERE.md"])
+        self.assertEqual(Path(install_mod.install_record_path(t)).read_bytes(), before)
+        record, _ = install_mod.release_ownership(t, self.v, self.source)
+        self.assertEqual(record["release"]["version"], "3.0.0")
+        self.assertEqual(install_mod.verify(t, source_repo=self.source)[0], [])
+        self.commit("generated metadata from the reviewed ownership operation")
+        install_mod.upgrade(t, newer, self.source)
+        self.assertEqual(Path(t, "START_HERE.md").read_text(), "# intentional company wording\n")
+        self.assertNotIn("START_HERE.md", [e["path"] for e in install_mod.load_record(t)["managed"]])
+
+    def test_does_not_adopt_excluded_paths_or_ignore_remaining_drift(self):
+        plan = self.prepared()
+        bad = json.loads(json.dumps(plan))
+        bad["exclude"].remove("templates/**")
+        bad["adopt"].append("templates/**")
+        self.write_plan(bad)
+        self.commit("unacceptable expansion")
+        self.refuses_unchanged(install_mod.release_ownership, self.target, self.v, self.source)
+        self.write_plan(plan)
+        write(self.target, ".claude/skills/start-my-day/SKILL.md", "changed but still managed\n")
+        self.commit("remaining system drift")
+        exc = self.refuses_unchanged(install_mod.release_ownership, self.target, self.v, self.source)
+        self.assertIn("remaining managed files", exc.message)
+
+    def test_refuses_uncommitted_plan_and_released_symlink(self):
+        self.prepared()
+        with open(os.path.join(self.target, ".aios/adoption.json"), "a") as f:
+            f.write("\n")
+        self.refuses_unchanged(install_mod.release_ownership, self.target, self.v, self.source)
+        self.commit("plan whitespace committed")
+        os.remove(os.path.join(self.target, "START_HERE.md"))
+        os.symlink("README.md", os.path.join(self.target, "START_HERE.md"))
+        self.commit("a link is not a regular owned file")
+        self.refuses_unchanged(install_mod.release_ownership, self.target, self.v, self.source)
+
+    def test_metadata_undo_restores_note_absence_and_preserves_later_company_work(self):
+        self.prepared()
+        t = self.target
+        before = Path(install_mod.install_record_path(t)).read_bytes()
+        install_mod.release_ownership(t, self.v, self.source)
+        write(t, "START_HERE.md", "later company work\n")
+        _r, summary, _how = install_mod.rollback(t, self.source)
+        self.assertTrue(summary["metadata_only"])
+        self.assertEqual(Path(install_mod.install_record_path(t)).read_bytes(), before)
+        self.assertFalse(os.path.exists(os.path.join(t, install_mod.STATE_PATH)))
+        self.assertEqual(Path(t, "START_HERE.md").read_text(), "later company work\n")
+
+    def test_after_record_crash_is_recovered_without_mutation_retry(self):
+        self.prepared()
+        self.be("acme-founder")
+        before = Path(install_mod.install_record_path(self.target)).read_bytes()
+        cfg = self.write_json("org.json", harness.config())
+        rel = self.write_json("release.json", self.v)
+        code, _o, _e = self.cli("adopt", "--existing", "--release-ownership", "--target", self.target,
+                              "--config", cfg, "--release", rel, "--repo", self.source,
+                              env={"AIOS_FAULT": "crash:ownership.after_record"})
+        self.assertEqual(code, 137)
+        self.refuses_unchanged(install_mod.release_ownership, self.target, self.v, self.source)
+        code, out, err = self.cli("rollback", "--target", self.target, "--repo", self.source)
+        self.assertEqual(code, 0, out + err)
+        self.assertIn("release verification NOT performed", out)
+        self.assertEqual(Path(install_mod.install_record_path(self.target)).read_bytes(), before)
+        self.assertFalse(os.path.exists(os.path.join(self.target, install_mod.STATE_PATH)))
+
+    def test_interrupted_metadata_undo_preserves_the_actual_prior_operation_note(self):
+        self.prepared()
+        t = self.target
+        install_mod._write_state(t)  # a real fixture operation note, not a historical claim
+        note = Path(t, install_mod.STATE_PATH).read_bytes()
+        before = Path(install_mod.install_record_path(t)).read_bytes()
+        install_mod.release_ownership(t, self.v, self.source)
+        self.be("acme-founder")
+        code, _o, _e = self.cli("rollback", "--target", t, "--repo", self.source,
+                              env={"AIOS_FAULT": "crash:ownership.undo_after_record"})
+        self.assertEqual(code, 137)
+        code, out, err = self.cli("rollback", "--target", t, "--repo", self.source)
+        self.assertEqual(code, 0, out + err)
+        self.assertEqual(Path(install_mod.install_record_path(t)).read_bytes(), before)
+        self.assertEqual(Path(t, install_mod.STATE_PATH).read_bytes(), note)
+        self.assertEqual(Path(t, "START_HERE.md").read_text(), "# intentional company wording\n")
+
+    def test_metadata_mode_and_tampered_recovery_refuse_without_writes(self):
+        self.prepared()
+        t = self.target
+        if os.name != "nt":
+            os.chmod(install_mod.install_record_path(t), 0o600)
+            self.refuses_unchanged(install_mod.release_ownership, t, self.v, self.source)
+            os.chmod(install_mod.install_record_path(t), 0o644)
+        rec, _ = install_mod.release_ownership(t, self.v, self.source)
+        receipt = os.path.join(t, rec["previous"]["backup"], "ownership.json")
+        bad = util.read_json(receipt)
+        bad["record_before"] = "0" * 64
+        util.write_json(receipt, bad)
+        self.refuses_unchanged(install_mod.rollback, t, self.source)
+
+    def test_operator_cannot_use_new_mode_or_spoof_current_config(self):
+        self.prepared()
+        self.be("acme-va")
+        cfg = self.write_json("org.json", harness.config())
+        rel = self.write_json("release.json", self.v)
+        before = snapshot(self.target)
+        code, _o, _e = self.cli("adopt", "--existing", "--release-ownership", "--dry-run",
+                              "--target", self.target, "--config", cfg, "--release", rel, "--repo", self.source)
+        self.assertEqual(code, 3)
+        spoof = harness.config()
+        spoof["people"][1]["role"] = "founder"
+        util.write_json(cfg, spoof)
+        code, _o, _e = self.cli("adopt", "--existing", "--release-ownership", "--dry-run",
+                              "--target", self.target, "--config", cfg, "--release", rel, "--repo", self.source)
+        self.assertNotEqual(code, 0)
+        self.assertEqual(diff(before, snapshot(self.target)), [])
 
 
 if __name__ == "__main__":
